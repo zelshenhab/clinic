@@ -9,6 +9,8 @@ import '../../../../core/localization/failure_message.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/usecases/phone_number.dart';
 import '../bloc/auth_cubit.dart';
+import '../widgets/auth_widgets.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, required this.config});
@@ -22,6 +24,10 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.config.developmentPhoneLogin) {
+      prefix.text = "+1";
+      phone.text = "2025550123";
+    }
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() {});
     });
@@ -42,7 +48,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     return AppScaffold(
-      title: t.appTitle,
+      title: '',
       child: BlocConsumer<AuthCubit, AuthState>(
         listener: (context, state) {
           if (state.status == AuthStatus.codeSent) {
@@ -60,44 +66,50 @@ class _LoginPageState extends State<LoginPage> {
           }
         },
         builder: (context, state) => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            const SizedBox(height: 28),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: AppColors.lightBlue,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Icon(
-                  Icons.phone_iphone_rounded,
-                  size: 40,
-                  color: AppColors.blue,
-                ),
-              ),
-            ),
-            const SizedBox(height: 28),
-            Text(t.login, style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 12),
+            const AuthHero(),
+            const SizedBox(height: 24),
+            Text(t.login, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 8),
             Text(t.loginSubtitle),
-            const SizedBox(height: 32),
+            if (widget.config.developmentPhoneLogin) ...[
+              const SizedBox(height: 12),
+              AuthNotice(
+                icon: PhosphorIconsDuotone.flask,
+                tone: AppTone.violet,
+                text: t.demoPhoneHelp,
+              ),
+            ],
+            const SizedBox(height: 24),
             if (!context.read<AuthCubit>().configured) ...[
               AppCard(
-                child: Column(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      widget.config.developmentBrowsing
-                          ? t.developmentTitle
-                          : t.authUnavailable,
-                      style: Theme.of(context).textTheme.titleMedium,
+                    const AppIconTile(
+                      icon: PhosphorIconsDuotone.chatCircleSlash,
+                      tone: AppTone.amber,
+                      size: 44,
                     ),
-                    if (widget.config.developmentBrowsing) ...[
-                      const SizedBox(height: 12),
-                      Text(t.developmentBody),
-                    ],
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.config.developmentBrowsing
+                                ? t.developmentTitle
+                                : t.authUnavailable,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          if (widget.config.developmentBrowsing) ...[
+                            const SizedBox(height: 8),
+                            Text(t.developmentBody),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -111,7 +123,7 @@ class _LoginPageState extends State<LoginPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
-                          width: 115,
+                          width: 126,
                           child: AppTextField(
                             controller: prefix,
                             label: t.countryCode,
@@ -125,11 +137,12 @@ class _LoginPageState extends State<LoginPage> {
                                 : t.phoneInvalid,
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: AppTextField(
                             controller: phone,
                             label: t.phone,
+                            icon: PhosphorIconsBold.phone,
                             keyboardType: TextInputType.phone,
                             autofillHints: const [
                               AutofillHints.telephoneNumberNational,
@@ -146,11 +159,12 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
                     if (state.failure != null) ...[
-                      Text(
-                        failureMessage(t, state.failure),
-                        style: const TextStyle(color: AppColors.darkBlue),
+                      AuthNotice(
+                        icon: PhosphorIconsDuotone.warningCircle,
+                        tone: AppTone.rose,
+                        text: failureMessage(t, state.failure),
                       ),
                       const SizedBox(height: 16),
                     ],
@@ -158,6 +172,9 @@ class _LoginPageState extends State<LoginPage> {
                       label: context.read<AuthCubit>().resendSeconds > 0
                           ? '${t.resendIn} ${context.read<AuthCubit>().resendSeconds} ${t.seconds}'
                           : t.sendCode,
+                      icon: context.read<AuthCubit>().resendSeconds > 0
+                          ? null
+                          : PhosphorIconsBold.arrowRight,
                       busy: state.status == AuthStatus.sending,
                       onPressed: context.read<AuthCubit>().resendSeconds > 0
                           ? null
@@ -175,10 +192,15 @@ class _LoginPageState extends State<LoginPage> {
                   ],
                 ),
               ),
-            const SizedBox(height: 18),
-            TextButton(
-              onPressed: () => context.go('/home'),
-              child: Text(t.browseGuest),
+            const SizedBox(height: 20),
+            const EsiaButton(),
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => context.go('/home'),
+                icon: const Icon(PhosphorIconsBold.eye, size: 18),
+                label: Text(t.browseGuest),
+              ),
             ),
           ],
         ),

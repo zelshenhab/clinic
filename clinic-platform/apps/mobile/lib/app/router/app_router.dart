@@ -45,6 +45,7 @@ import '../../features/appointments/presentation/pages/appointments_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/settings/presentation/pages/settings_page.dart';
 import 'route_guard.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../features/family/domain/repositories/family_repository.dart';
 import '../../features/family/presentation/pages/family_page.dart';
 import '../../features/documents/domain/repositories/documents_repository.dart';
@@ -152,7 +153,14 @@ GoRouter createRouter(GetIt di, RouterRefresh refresh) => GoRouter(
       path: '/profile-completion',
       builder: (_, _) => const ProfileCompletionPage(),
     ),
-    GoRoute(path: '/settings', builder: (_, _) => const SettingsPage()),
+    GoRoute(
+      path: '/profile/edit',
+      builder: (_, _) => const ProfileCompletionPage(editing: true),
+    ),
+    GoRoute(
+      path: '/settings',
+      builder: (_, _) => SettingsPage(clinic: di<ClinicCubit>().state.selected),
+    ),
     GoRoute(
       path: '/documents',
       builder: (_, _) => clinicRoute(
@@ -276,45 +284,72 @@ GoRouter createRouter(GetIt di, RouterRefresh refresh) => GoRouter(
       routes: [
         GoRoute(
           path: '/home',
-          builder: (_, _) => clinicRoute(
-            (clinic) => BlocProvider(
-              create: (_) => di<HomeCubit>(),
-              child: HomePage(clinic: clinic),
+          pageBuilder: (_, state) => _tabPage(
+            state,
+            clinicRoute(
+              (clinic) => BlocProvider(
+                create: (_) => di<HomeCubit>(),
+                child: HomePage(clinic: clinic),
+              ),
             ),
           ),
         ),
         GoRoute(
           path: '/doctors',
-          builder: (_, state) => clinicRoute(
-            (clinic) => MultiBlocProvider(
-              providers: [
-                BlocProvider(create: (_) => di<DoctorsCubit>()),
-                BlocProvider(create: (_) => di<SpecialtiesCubit>()),
-              ],
-              child: DoctorsPage(clinicId: clinic.id, query: routeQuery(state)),
+          pageBuilder: (_, state) => _tabPage(
+            state,
+            clinicRoute(
+              (clinic) => MultiBlocProvider(
+                providers: [
+                  BlocProvider(create: (_) => di<DoctorsCubit>()),
+                  BlocProvider(create: (_) => di<SpecialtiesCubit>()),
+                ],
+                child: DoctorsPage(
+                  clinicId: clinic.id,
+                  query: routeQuery(state),
+                ),
+              ),
             ),
           ),
         ),
         GoRoute(
           path: '/appointments',
-          builder: (_, _) => clinicRoute(
-            (clinic) => BlocProvider(
-              create: (_) => di<AppointmentsCubit>(),
-              child: AppointmentsPage(
-                clinicId: clinic.id,
-                timezone: clinic.timezone,
-                tools: di<PatientToolsRepository>(),
-                booking: di<BookingRepository>(),
-                clinic: clinic,
+          pageBuilder: (_, state) => _tabPage(
+            state,
+            clinicRoute(
+              (clinic) => BlocProvider(
+                create: (_) => di<AppointmentsCubit>(),
+                child: AppointmentsPage(
+                  clinicId: clinic.id,
+                  timezone: clinic.timezone,
+                  tools: di<PatientToolsRepository>(),
+                  booking: di<BookingRepository>(),
+                  clinic: clinic,
+                ),
               ),
             ),
           ),
         ),
-        GoRoute(path: '/profile', builder: (_, _) => const ProfilePage()),
+        GoRoute(
+          path: '/profile',
+          pageBuilder: (_, state) => _tabPage(state, const ProfilePage()),
+        ),
       ],
     ),
   ],
 );
+
+// Bottom tabs replace peers instantly. Each route paints its entire body while loading.
+Page<void> _tabPage(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(
+      key: state.pageKey,
+      child: Builder(
+        builder: (context) => ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: SizedBox.expand(child: child),
+        ),
+      ),
+    );
 
 // Rebuild and replace scoped providers immediately when the selected UUID changes.
 Widget clinicRoute(Widget Function(Clinic) build) =>
@@ -353,19 +388,39 @@ class SplashPage extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.health_and_safety_rounded,
-                size: 80,
-                color: AppColors.blue,
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.blue.withValues(alpha: .3),
+                      blurRadius: 30,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  PhosphorIconsBold.heartbeat,
+                  size: 50,
+                  color: Colors.white,
+                ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               Text(
                 t.appTitle,
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
-              Text(t.healthCare),
+              const SizedBox(height: 4),
+              Text(t.healthCare, textAlign: TextAlign.center),
               const SizedBox(height: 32),
-              const CircularProgressIndicator(),
+              const SizedBox(
+                width: 28,
+                height: 28,
+                child: CircularProgressIndicator(strokeWidth: 2.6),
+              ),
             ],
           ),
         ),
@@ -386,52 +441,90 @@ class ApplicationShell extends StatelessWidget {
     final locale = Localizations.localeOf(context).languageCode;
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            SizedBox(
-              width: 34,
-              height: 34,
-              child: CatalogImage(
-                url: clinic?.logoUrl,
-                asset: 'assets/images/clinic.svg',
-                label: t.appTitle,
-                height: 34,
+        toolbarHeight: 68,
+        title: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.go('/clinics'),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: CatalogImage(
+                  url: clinic?.logoUrl,
+                  asset: 'assets/images/clinic.svg',
+                  label: t.appTitle,
+                  height: 36,
+                  width: 36,
+                ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    clinic?.text(clinic.name, locale) ?? t.appTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  if (clinic != null)
-                    Text(
-                      clinic.text(clinic.address, locale),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            clinic?.text(clinic.name, locale) ?? t.appTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          PhosphorIconsBold.caretDown,
+                          size: 14,
+                          color: AppColors.secondary,
+                        ),
+                      ],
                     ),
-                ],
+                    if (clinic != null)
+                      Row(
+                        children: [
+                          const Icon(
+                            PhosphorIconsFill.mapPin,
+                            size: 12,
+                            color: AppColors.blue,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              clinic.text(clinic.address, locale),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         actions: [
-          IconButton(
+          _BarButton(
             tooltip: t.notifications,
+            icon: PhosphorIconsRegular.bell,
             onPressed: () => context.push('/notifications'),
-            icon: const Icon(Icons.notifications_outlined),
           ),
-          IconButton(
+          const SizedBox(width: 8),
+          _BarButton(
             tooltip: t.switchClinic,
+            icon: PhosphorIconsRegular.arrowsLeftRight,
             onPressed: () => context.go('/clinics'),
-            icon: const Icon(Icons.swap_horiz_rounded),
           ),
+          const SizedBox(width: 16),
         ],
       ),
       body: SafeArea(
@@ -447,24 +540,52 @@ class ApplicationShell extends StatelessWidget {
         onDestinationSelected: (index) => context.go(routes[index]),
         destinations: [
           NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            selectedIcon: const Icon(Icons.home_rounded),
+            icon: const Icon(PhosphorIconsRegular.house),
+            selectedIcon: const Icon(PhosphorIconsFill.house),
             label: t.home,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.medical_services_outlined),
+            icon: const Icon(PhosphorIconsRegular.stethoscope),
+            selectedIcon: const Icon(PhosphorIconsFill.stethoscope),
             label: t.doctors,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.calendar_month_outlined),
+            icon: const Icon(PhosphorIconsRegular.calendarDots),
+            selectedIcon: const Icon(PhosphorIconsFill.calendarDots),
             label: t.appointments,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person_outline),
+            icon: const Icon(PhosphorIconsRegular.userCircle),
+            selectedIcon: const Icon(PhosphorIconsFill.userCircle),
             label: t.profile,
           ),
         ],
       ),
     );
   }
+}
+
+class _BarButton extends StatelessWidget {
+  const _BarButton({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    style: IconButton.styleFrom(
+      backgroundColor: Colors.white,
+      fixedSize: const Size(44, 44),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    icon: Icon(icon, size: 21),
+  );
 }

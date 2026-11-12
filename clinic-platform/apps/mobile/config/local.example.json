@@ -2,5 +2,6 @@
   "API_URL": "http://10.0.2.2:3000/api/v1",
   "SUPABASE_URL": "",
   "SUPABASE_ANON_KEY": "",
-  "SMS_ENABLED": false
+  "SMS_ENABLED": false,
+  "DEV_PHONE_LOGIN": false
 }

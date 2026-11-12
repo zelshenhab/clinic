@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:clinic_mobile/features/profile/presentation/pages/profile_page.dart';
+import 'package:clinic_mobile/features/doctors/presentation/pages/doctors_page.dart';
 import 'package:clinic_mobile/features/family/data/repositories/api_family_repository.dart';
 import 'package:clinic_mobile/features/family/domain/repositories/family_repository.dart';
 import 'package:clinic_mobile/features/appointments/domain/repositories/patient_tools_repository.dart';
@@ -53,6 +56,8 @@ void main() {
     testWidgets('home and every catalog route render on 320px in $language', (
       tester,
     ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
       tester.view.physicalSize = const Size(320, 640);
       tester.view.devicePixelRatio = 1;
       tester.platformDispatcher.textScaleFactorTestValue = 1.3;
@@ -140,6 +145,34 @@ void main() {
         t.searchDoctors,
         language == 'ru' ? 'Поиск по имени врача' : 'Search doctors by name',
       );
+      // iOS tab navigation must not animate transparent list pages over their peers.
+      for (final tab in ['/profile', '/doctors', '/home']) {
+        router.go(tab);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1));
+        final active = switch (tab) {
+          '/profile' => find.byType(ProfilePage),
+          '/doctors' => find.byType(DoctorsPage),
+          _ => find.byType(HomePage),
+        };
+        expect(active, findsOneWidget);
+        final route = ModalRoute.of(tester.element(active))!;
+        expect(route.settings, isA<NoTransitionPage<void>>());
+        expect(route.animation!.value, 1);
+        if (tab != '/home') expect(find.byType(HomePage), findsNothing);
+        if (tab != '/profile') expect(find.byType(ProfilePage), findsNothing);
+        final surfaces = find.ancestor(
+          of: active,
+          matching: find.byType(ColoredBox),
+        );
+        expect(
+          surfaces.evaluate().any(
+            (e) => (e.widget as ColoredBox).color == AppColors.background,
+          ),
+          true,
+        );
+      }
+      await tester.pumpAndSettle();
       for (final route in [
         '/doctors?specialtyId=$specialtyId',
         '/doctors/$doctorId',
@@ -190,6 +223,7 @@ void main() {
         await di<LocaleCubit>().close();
         await authRepository.events.close();
       });
+      debugDefaultTargetPlatformOverride = null;
     });
   }
   testWidgets('home network error offers a working retry', (tester) async {
@@ -234,6 +268,7 @@ void main() {
     fail = false;
     await tester.tap(find.text('Попробовать снова'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Описание А'), 400);
     expect(find.text('Описание А'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());

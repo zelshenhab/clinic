@@ -1,3 +1,4 @@
+import { developmentPhoneRoutes } from "./modules/auth/development-phone.js";
 import { startPatientJobs } from "./modules/patients/jobs.js";
 import { doctorRoutes } from "./modules/doctor/routes.js";
 import { bookingRoutes } from "./modules/appointments/routes.js";
@@ -30,6 +31,7 @@ const server = createApp(
   adminRoutes(db),
   bookingRoutes(db),
   doctorRoutes(db),
+  developmentPhoneRoutes(config, db),
 ).listen(config.PORT);
 const stopJobs = startPatientJobs(db);
 for (const signal of ["SIGTERM", "SIGINT"])

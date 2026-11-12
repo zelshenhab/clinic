@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../errors/app_exception.dart';
 import '../localization/app_localizations.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../utils/calendar_export.dart';
 
 class AddToCalendarButton extends StatelessWidget {
@@ -13,7 +14,7 @@ class AddToCalendarButton extends StatelessWidget {
   final CalendarExport calendar;
   @override
   Widget build(BuildContext context) => TextButton.icon(
-    icon: const Icon(Icons.event_available_outlined),
+    icon: const Icon(PhosphorIconsBold.calendarPlus, size: 18),
     label: Text(AppLocalizations.of(context)!.addToCalendar),
     onPressed: () async {
       try {

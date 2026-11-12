@@ -10,10 +10,11 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/failure_message.dart';
 import '../../../../core/localization/catalog_format.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/medical_icons.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../../clinic_selection/domain/entities/clinic.dart';
 import '../../../authentication/presentation/bloc/auth_cubit.dart';
 import '../../../doctors/presentation/widgets/doctor_card.dart';
-import '../../../specialties/presentation/widgets/specialty_card.dart';
 import '../../../services/presentation/widgets/service_card.dart';
 import '../../../promotions/presentation/widgets/promotion_banner.dart';
 import '../../domain/entities/home_catalog.dart';
@@ -46,21 +47,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  Widget section(BuildContext context, String title, String route) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 12),
-    child: Row(
-      children: [
-        Expanded(
-          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
-        ),
-        TextButton(
-          onPressed: () =>
-              route == '/doctors' ? context.go(route) : context.push(route),
-          child: Text(AppLocalizations.of(context)!.seeAll),
-        ),
-      ],
-    ),
-  );
+  Widget section(BuildContext context, String title, String route) =>
+      AppSectionHeader(
+        title: title,
+        action: AppLocalizations.of(context)!.seeAll,
+        onAction: () =>
+            route == '/doctors' ? context.go(route) : context.push(route),
+      );
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
@@ -70,7 +63,7 @@ class _HomePageState extends State<HomePage> {
             context.read<HomeCubit>().get(widget.clinic.id, locale ?? 'ru'),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
             BlocBuilder<AuthCubit, AuthState>(
               builder: (context, auth) => Text(
@@ -80,14 +73,11 @@ class _HomePageState extends State<HomePage> {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(t.welcomeSubtitle),
-            TextButton.icon(
-              onPressed: () => context.push("/next-available"),
-              icon: const Icon(Icons.event_available),
-              label: Text(t.nearestAvailable),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            const _HeroCard(),
+            const SizedBox(height: 20),
             if (state.clinicId != widget.clinic.id ||
                 state.status == CatalogStatus.initial ||
                 state.status == CatalogStatus.loading)
@@ -113,61 +103,100 @@ class _HomePageState extends State<HomePage> {
     HomeCatalog data,
     AppLocalizations t,
   ) => [
-    if (data.promotions.isNotEmpty)
-      PromotionCarousel(
-        key: ValueKey(data.clinic.id),
-        promotions: data.promotions,
-      ),
-    const SizedBox(height: 24),
+    const SizedBox(height: 8),
     LayoutBuilder(
       builder: (context, constraints) => Wrap(
         spacing: 12,
         runSpacing: 12,
         children:
             [
-                  (Icons.add_circle_outline, t.bookAppointment, '/booking'),
-                  (Icons.medical_services_outlined, t.doctors, '/doctors'),
-                  (Icons.receipt_long_outlined, t.services, '/services'),
                   (
-                    Icons.calendar_month_outlined,
+                    PhosphorIconsDuotone.stethoscope,
+                    AppTone.teal,
+                    t.doctors,
+                    '/doctors',
+                  ),
+                  (
+                    PhosphorIconsDuotone.firstAidKit,
+                    AppTone.amber,
+                    t.services,
+                    '/services',
+                  ),
+                  (
+                    PhosphorIconsDuotone.calendarCheck,
+                    AppTone.violet,
                     t.appointments,
                     '/appointments',
+                  ),
+                  (
+                    PhosphorIconsDuotone.fileText,
+                    AppTone.blue,
+                    t.medicalDocuments,
+                    '/documents',
                   ),
                 ]
                 .map(
                   (action) => SizedBox(
                     width: (constraints.maxWidth - 12) / 2,
-                    child: AppCard(
-                      padding: const EdgeInsets.all(14),
-                      child: InkWell(
-                        onTap: () =>
-                            ['/doctors', '/appointments'].contains(action.$3)
-                            ? context.go(action.$3)
-                            : context.push(action.$3),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(action.$1, color: AppColors.blue),
-                            const SizedBox(height: 12),
-                            Text(
-                              action.$2,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
-                          ],
-                        ),
-                      ),
+                    child: _QuickAction(
+                      icon: action.$1,
+                      tone: action.$2,
+                      label: action.$3,
+                      onTap: () =>
+                          ['/doctors', '/appointments'].contains(action.$4)
+                          ? context.go(action.$4)
+                          : context.push(action.$4),
                     ),
                   ),
                 )
                 .toList(),
       ),
     ),
+    if (data.promotions.isNotEmpty) ...[
+      const SizedBox(height: 24),
+      PromotionCarousel(
+        key: ValueKey(data.clinic.id),
+        promotions: data.promotions,
+      ),
+    ],
     if (data.specialties.isNotEmpty) ...[
       section(context, t.popularSpecialties, '/specialties'),
-      ...data.specialties.map(
-        (s) => Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: SpecialtyCard(specialty: s),
+      SizedBox(
+        height: 132,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          itemCount: data.specialties.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          itemBuilder: (context, i) {
+            final s = data.specialties[i], visual = specialtyVisual(s.icon);
+            return SizedBox(
+              width: 140,
+              child: AppCard(
+                padding: const EdgeInsets.all(14),
+                child: InkWell(
+                  onTap: () => context.push('/specialties/${s.id}'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppIconTile(
+                        icon: visual.icon,
+                        tone: visual.tone,
+                        size: 44,
+                      ),
+                      const Spacer(),
+                      Text(
+                        localized(s.name, locale ?? 'ru'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
         ),
       ),
     ],
@@ -190,9 +219,8 @@ class _HomePageState extends State<HomePage> {
       ),
     ],
     section(context, t.promotions, '/promotions'),
-    const SizedBox(height: 12),
     Text(t.clinicInformation, style: Theme.of(context).textTheme.titleLarge),
-    const SizedBox(height: 16),
+    const SizedBox(height: 12),
     AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -201,29 +229,48 @@ class _HomePageState extends State<HomePage> {
             localized(data.clinic.name, locale ?? 'ru'),
             style: Theme.of(context).textTheme.titleLarge,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Text(localized(data.clinic.description, locale ?? 'ru')),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              const Icon(Icons.location_on_outlined, color: AppColors.blue),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(localized(data.clinic.address, locale ?? 'ru')),
-              ),
-            ],
+          const SizedBox(height: 18),
+          _InfoRow(
+            icon: PhosphorIconsDuotone.mapPin,
+            tone: AppTone.rose,
+            child: Text(
+              localized(data.clinic.address, locale ?? 'ru'),
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
           ),
-          if (data.clinic.phone != null) ...[
-            const SizedBox(height: 12),
-            SelectableText(data.clinic.phone!),
-          ],
-          const Divider(height: 32),
-          Text(t.workingHours, style: Theme.of(context).textTheme.titleMedium),
-          if (data.clinic.workingHours['weekdays'] != null)
-            Text('${t.weekdays}: ${data.clinic.workingHours['weekdays']}'),
-          if (data.clinic.workingHours['saturday'] != null)
-            Text('${t.saturday}: ${data.clinic.workingHours['saturday']}'),
-          const SizedBox(height: 20),
+          if (data.clinic.phone != null)
+            _InfoRow(
+              icon: PhosphorIconsDuotone.phone,
+              tone: AppTone.green,
+              child: SelectableText(
+                data.clinic.phone!,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          _InfoRow(
+            icon: PhosphorIconsDuotone.clock,
+            tone: AppTone.blue,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.workingHours,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                if (data.clinic.workingHours['weekdays'] != null)
+                  Text(
+                    '${t.weekdays}: ${data.clinic.workingHours['weekdays']}',
+                  ),
+                if (data.clinic.workingHours['saturday'] != null)
+                  Text(
+                    '${t.saturday}: ${data.clinic.workingHours['saturday']}',
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
           if (data.clinic.phone != null)
             ContactButton(phone: data.clinic.phone!),
         ],
@@ -231,4 +278,149 @@ class _HomePageState extends State<HomePage> {
     ),
     const SizedBox(height: 24),
   ];
+}
+
+class _HeroCard extends StatelessWidget {
+  const _HeroCard();
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.blue.withValues(alpha: .28),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -28,
+            top: -22,
+            child: Icon(
+              PhosphorIconsDuotone.heartbeat,
+              size: 150,
+              color: Colors.white.withValues(alpha: .12),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t.heroTitle,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(color: Colors.white),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  t.heroBody,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .88),
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.blue,
+                        minimumSize: const Size(0, 46),
+                      ),
+                      onPressed: () => context.push('/booking'),
+                      icon: const Icon(
+                        PhosphorIconsBold.calendarPlus,
+                        size: 18,
+                      ),
+                      label: Text(t.bookAppointment),
+                    ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 46),
+                        backgroundColor: Colors.white.withValues(alpha: .14),
+                      ),
+                      onPressed: () => context.push('/next-available'),
+                      icon: const Icon(PhosphorIconsBold.lightning, size: 18),
+                      label: Text(t.nearestAvailable),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({
+    required this.icon,
+    required this.tone,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final AppTone tone;
+  final String label;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: EdgeInsets.zero,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppIconTile(icon: icon, tone: tone, size: 44),
+            const SizedBox(height: 12),
+            Text(
+              label,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.tone, required this.child});
+  final IconData icon;
+  final AppTone tone;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppIconTile(icon: icon, tone: tone, size: 38),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Padding(padding: const EdgeInsets.only(top: 8), child: child),
+        ),
+      ],
+    ),
+  );
 }

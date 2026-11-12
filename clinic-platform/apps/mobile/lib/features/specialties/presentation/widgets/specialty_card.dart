@@ -4,19 +4,9 @@ import '../../../../core/widgets/app_components.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/catalog_format.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/medical_icons.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../domain/entities/specialty.dart';
-
-IconData specialtyIcon(String name) => switch (name) {
-  'heart' => Icons.favorite_outline,
-  'brain' => Icons.psychology_outlined,
-  'eye' => Icons.visibility_outlined,
-  'family' => Icons.family_restroom,
-  'tooth' => Icons.sentiment_satisfied_alt_outlined,
-  'bone' => Icons.accessibility_new,
-  'scan' => Icons.monitor_heart_outlined,
-  'skin' => Icons.spa_outlined,
-  _ => Icons.health_and_safety_outlined,
-};
 
 class SpecialtyCard extends StatelessWidget {
   const SpecialtyCard({super.key, required this.specialty});
@@ -32,13 +22,10 @@ class SpecialtyCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppColors.lightBlue,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(specialtyIcon(specialty.icon), color: AppColors.blue),
+            AppIconTile(
+              icon: specialtyVisual(specialty.icon).icon,
+              tone: specialtyVisual(specialty.icon).tone,
+              size: 52,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -56,14 +43,36 @@ class SpecialtyCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    t.specialtyDoctorCount(specialty.doctorCount),
-                    style: Theme.of(context).textTheme.labelSmall,
+                  Row(
+                    children: [
+                      Icon(
+                        PhosphorIconsBold.stethoscope,
+                        size: 14,
+                        color: specialtyVisual(specialty.icon).tone.foreground,
+                      ),
+                      const SizedBox(width: 6),
+                      Flexible(
+                        child: Text(
+                          t.specialtyDoctorCount(specialty.doctorCount),
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: specialtyVisual(
+                                  specialty.icon,
+                                ).tone.foreground,
+                                letterSpacing: .2,
+                              ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: AppColors.secondary),
+            const Icon(
+              PhosphorIconsBold.caretRight,
+              size: 18,
+              color: AppColors.secondary,
+            ),
           ],
         ),
       ),

@@ -6,6 +6,8 @@ import '../localization/app_localizations.dart';
 import '../localization/failure_message.dart';
 import 'app_components.dart';
 import 'app_skeleton.dart';
+import '../theme/app_theme.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class CatalogListPage<T, C extends CatalogListCubit<T>> extends StatefulWidget {
   const CatalogListPage({
@@ -76,7 +78,7 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
         onRefresh: context.read<C>().refresh,
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           itemCount: state.items.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) {
@@ -85,9 +87,9 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
                 children: [
                   Text(
                     widget.title,
-                    style: Theme.of(context).textTheme.headlineLarge,
+                    style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 16),
                   if (widget.searchLabel != null) ...[
                     TextField(
                       controller: search,
@@ -95,15 +97,19 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
                       decoration: InputDecoration(
                         hintText: widget.searchLabel,
                         counterText: '',
-                        prefixIcon: const Icon(Icons.search),
+                        prefixIcon: const Icon(
+                          PhosphorIconsBold.magnifyingGlass,
+                          size: 20,
+                          color: AppColors.secondary,
+                        ),
                       ),
                       onChanged: context.read<C>().search,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                   ],
                   if (widget.filters != null) ...[
                     widget.filters!(state),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
                   ],
                   if (state.clinicId != widget.clinicId ||
                       state.status == CatalogStatus.initial ||
@@ -158,8 +164,6 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
         ),
       ),
     );
-    return widget.scaffold
-        ? AppScaffold(title: widget.title, child: content)
-        : content;
+    return widget.scaffold ? AppScaffold(title: '', child: content) : content;
   }
 }

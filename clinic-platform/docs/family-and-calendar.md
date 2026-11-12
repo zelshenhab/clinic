@@ -18,3 +18,9 @@ The booking receipt and each upcoming pending or confirmed appointment have **Ad
 ## Verification
 
 97 backend tests (including SQL ownership/archival/staff-name checks on PGlite), 32 dashboard tests and 62 Flutter tests passed. Flutter analysis is clean, and Android debug APK and iOS no-codesign builds succeed. Hosted migration execution and on-device calendar interaction have not been verified.
+
+## Registration and existing profiles
+
+Profile completion now includes an optional birth date and a Save-and-add-family action. The profile API validates real calendar dates and rejects future dates. Existing patients can use Profile → Edit my details to update their birth date/name/email without creating another account. The family action saves the owner first, then opens family setup; adding a relative is optional and continues through the existing protected family API. No additional SQL migration is needed: `patient_profiles.date_of_birth` already exists.
+
+Gosuslugi/ESIA login is not implemented or configured. The local demo phone is a test-patient login and is not government-verified identity. A real ESIA integration requires the clinic's registered integration/system credentials and signing setup before an operational login can be provided.

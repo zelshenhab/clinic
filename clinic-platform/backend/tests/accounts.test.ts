@@ -137,3 +137,12 @@ it("manages family members only for the verified account with validated input", 
   ).toBe(200);
   expect(patients.removeFamilyMember).toHaveBeenCalledWith("verified-user", id);
 });
+it('accepts a patient birth date and rejects future/invalid dates before persisting',async()=>{
+  patients.update.mockClear();
+  const app=createApp(config,clinics,{auth,patients});
+  expect((await request(app).patch('/api/v1/me/profile').set('Authorization','Bearer valid').send({full_name:'Demo Patient',date_of_birth:'2999-01-01'})).status).toBe(400);
+  expect((await request(app).patch('/api/v1/me/profile').set('Authorization','Bearer valid').send({full_name:'Demo Patient',date_of_birth:'2001-02-30'})).status).toBe(400);
+  expect(patients.update).not.toHaveBeenCalled();
+  expect((await request(app).patch('/api/v1/me/profile').set('Authorization','Bearer valid').send({full_name:'Demo Patient',date_of_birth:'1995-05-06'})).status).toBe(200);
+  expect(patients.update).toHaveBeenLastCalledWith('verified-user',{full_name:'Demo Patient',date_of_birth:'1995-05-06'});
+});

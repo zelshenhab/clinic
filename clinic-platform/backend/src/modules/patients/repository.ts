@@ -4,6 +4,7 @@ import {
   ResourceNotFoundError,
 } from "../../common/errors/app-error.js";
 export interface ProfileInput {
+  date_of_birth?: string | null;
   full_name: string;
   email?: string | null;
   language?: "ru" | "en";

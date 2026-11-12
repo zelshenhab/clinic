@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../domain/entities/clinic.dart';
 
 class ClinicImage extends StatelessWidget {
@@ -16,7 +17,7 @@ class ClinicImage extends StatelessWidget {
       semanticsLabel: AppLocalizations.of(context)!.clinicIllustration,
     );
     return SizedBox(
-      height: 165,
+      height: 150,
       width: double.infinity,
       child: url == null
           ? fallback
@@ -30,62 +31,140 @@ class ClinicImage extends StatelessWidget {
 }
 
 class ClinicCard extends StatelessWidget {
-  const ClinicCard({super.key, required this.clinic, required this.select});
+  const ClinicCard({
+    super.key,
+    required this.clinic,
+    required this.select,
+    this.current = false,
+  });
   final Clinic clinic;
   final VoidCallback select;
+  final bool current;
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).languageCode;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-            child: ClinicImage(url: clinic.imageUrl),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final hours = [
+      if (clinic.workingHours['weekdays'] != null)
+        '${t.weekdays}: ${clinic.workingHours['weekdays']}',
+      if (clinic.workingHours['saturday'] != null)
+        '${t.saturday}: ${clinic.workingHours['saturday']}',
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.card + 2),
+        border: Border.all(
+          color: current ? AppColors.blue : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
               children: [
-                Text(
-                  t.demoContent.toUpperCase(),
-                  style: Theme.of(context).textTheme.labelSmall,
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(AppRadius.card),
+                  ),
+                  child: ClinicImage(url: clinic.imageUrl),
                 ),
-                const SizedBox(height: 10),
-                Text(
-                  clinic.text(clinic.name, locale),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(
-                      Icons.location_on_outlined,
-                      size: 18,
-                      color: AppColors.blue,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(clinic.text(clinic.address, locale))),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(clinic.text(clinic.description, locale)),
-                const SizedBox(height: 20),
-                AppButton(
-                  label: t.clinicSelect,
-                  icon: Icons.arrow_forward_rounded,
-                  onPressed: select,
+                Positioned(
+                  left: 14,
+                  top: 14,
+                  child: Wrap(
+                    spacing: 6,
+                    children: [
+                      if (current)
+                        AppBadge(
+                          label: t.currentClinic,
+                          tone: const AppTone(AppColors.blue, Colors.white),
+                        ),
+                      AppBadge(
+                        label: t.demoContent,
+                        tone: const AppTone(Colors.white, AppColors.blue),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    clinic.text(clinic.name, locale),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    clinic.text(clinic.description, locale),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 14),
+                  _Line(
+                    icon: PhosphorIconsDuotone.mapPin,
+                    tone: AppTone.rose,
+                    text: clinic.text(clinic.address, locale),
+                  ),
+                  if (clinic.phone != null)
+                    _Line(
+                      icon: PhosphorIconsDuotone.phone,
+                      tone: AppTone.green,
+                      text: clinic.phone!,
+                    ),
+                  if (hours.isNotEmpty)
+                    _Line(
+                      icon: PhosphorIconsDuotone.clock,
+                      tone: AppTone.blue,
+                      text: hours.join('\n'),
+                    ),
+                  const SizedBox(height: 8),
+                  AppButton(
+                    label: t.clinicSelect,
+                    icon: current
+                        ? PhosphorIconsBold.checkCircle
+                        : PhosphorIconsBold.arrowRight,
+                    onPressed: select,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
+}
+
+class _Line extends StatelessWidget {
+  const _Line({required this.icon, required this.tone, required this.text});
+  final IconData icon;
+  final AppTone tone;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: [
+        AppIconTile(icon: icon, tone: tone, size: 32),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              color: AppColors.text,
+              fontWeight: FontWeight.w600,
+              fontSize: 13.5,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }

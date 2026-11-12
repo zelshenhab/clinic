@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../../core/network/api_client.dart';
 import 'dart:io';
 import 'auth_error_mapper.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,14 +8,20 @@ import '../../domain/entities/auth_identity.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 class SupabaseAuthRepository implements AuthRepository {
-  SupabaseAuthRepository(this.client, {required this.smsEnabled});
+  SupabaseAuthRepository(
+    this.client, {
+    required this.smsEnabled,
+    this.developmentApi,
+  });
   final SupabaseClient? client;
   final bool smsEnabled;
+  final ApiClient? developmentApi;
   Future<String?>? _refreshing;
   AuthIdentity? identity(User? user) =>
       user == null ? null : AuthIdentity(user.id, user.phone ?? '');
   @override
-  bool get configured => client != null && smsEnabled;
+  bool get configured =>
+      client != null && (smsEnabled || developmentApi != null);
   @override
   AuthIdentity? get current => identity(client?.auth.currentUser);
   @override
@@ -63,6 +70,14 @@ class SupabaseAuthRepository implements AuthRepository {
   @override
   Future<void> sendOtp(String phone) async {
     if (!configured) throw const AppException(FailureKind.configuration);
+    if (developmentApi != null) {
+      await developmentApi!.request(
+        '/dev-auth/otp',
+        method: 'POST',
+        body: {'phone': phone},
+      );
+      return;
+    }
     await safe(() => client!.auth.signInWithOtp(phone: phone), otp: true);
   }
 
@@ -70,6 +85,31 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<AuthIdentity> verifyOtp(String phone, String code) async {
     if (!configured) throw const AppException(FailureKind.configuration);
     return safe(() async {
+      if (developmentApi != null) {
+        final data = await developmentApi!.request(
+          '/dev-auth/verify',
+          method: 'POST',
+          body: {'phone': phone, 'code': code},
+        );
+        if (data is! Map ||
+            data['phone'] != phone ||
+            data['access_token'] is! String ||
+            data['refresh_token'] is! String) {
+          throw const AppException(FailureKind.invalidResponse);
+        }
+        final result = await client!.auth.setSession(
+          data['refresh_token'] as String,
+          accessToken: data['access_token'] as String,
+        );
+        if (result.user == null ||
+            result.session == null ||
+            '+${result.user!.phone?.replaceFirst(RegExp(r'^\+'), '')}' !=
+                phone) {
+          await client!.auth.signOut(scope: SignOutScope.local);
+          throw const AppException(FailureKind.unauthorized);
+        }
+        return identity(result.user)!;
+      }
       final result = await client!.auth.verifyOTP(
         phone: phone,
         token: code,

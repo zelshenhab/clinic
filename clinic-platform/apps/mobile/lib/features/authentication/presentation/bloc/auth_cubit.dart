@@ -187,13 +187,26 @@ class AuthCubit extends Cubit<AuthState> {
     }
   }
 
-  Future<void> complete(String name, String? email, String language) async {
+  Future<void> complete(
+    String name,
+    String? email,
+    String language, {
+    DateTime? dateOfBirth,
+  }) async {
     final identity = state.identity;
     if (identity == null) return;
     final version = ++_version;
-    emit(AuthState(status: AuthStatus.profileRequired, identity: identity));
+    final previousProfile = state.profile;
+    if (previousProfile?.complete != true) {
+      emit(AuthState(status: AuthStatus.profileRequired, identity: identity));
+    }
     try {
-      final profile = await actions.complete(name, email, language);
+      final profile = await actions.complete(
+        name,
+        email,
+        language,
+        dateOfBirth: dateOfBirth,
+      );
       if (version == _version) {
         emit(
           AuthState(
@@ -207,7 +220,10 @@ class AuthCubit extends Cubit<AuthState> {
       if (version == _version) {
         emit(
           AuthState(
-            status: AuthStatus.error,
+            status: previousProfile?.complete == true
+                ? AuthStatus.authenticated
+                : AuthStatus.error,
+            profile: previousProfile,
             identity: identity,
             failure: e.kind,
           ),

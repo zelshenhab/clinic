@@ -1,50 +1,99 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/failure_message.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../bloc/auth_cubit.dart';
+import '../widgets/auth_widgets.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class ProfileCompletionPage extends StatefulWidget {
-  const ProfileCompletionPage({super.key});
+  const ProfileCompletionPage({super.key, this.editing = false});
+  final bool editing;
   @override
   State<ProfileCompletionPage> createState() => _ProfileCompletionPageState();
 }
 
 class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
-  final name = TextEditingController(), email = TextEditingController();
+  final name = TextEditingController(),
+      email = TextEditingController(),
+      birth = TextEditingController();
   final form = GlobalKey<FormState>();
+  DateTime? dateOfBirth;
   bool busy = false;
+  @override
+  void initState() {
+    super.initState();
+    final profile = context.read<AuthCubit>().state.profile;
+    name.text = profile?.fullName ?? '';
+    email.text = profile?.email ?? '';
+    dateOfBirth = profile?.dateOfBirth;
+  }
+
   @override
   void dispose() {
     name.dispose();
     email.dispose();
+    birth.dispose();
     super.dispose();
+  }
+
+  Future<void> save(bool family) async {
+    if (busy || !form.currentState!.validate()) return;
+    final auth = context.read<AuthCubit>(),
+        router = GoRouter.of(context),
+        id = auth.state.identity?.id;
+    final language = Localizations.localeOf(context).languageCode;
+    setState(() => busy = true);
+    await auth.complete(
+      name.text.trim(),
+      email.text.trim().isEmpty ? null : email.text.trim(),
+      language,
+      dateOfBirth: dateOfBirth,
+    );
+    if (auth.state.status == AuthStatus.authenticated &&
+        auth.state.failure == null &&
+        auth.state.identity?.id == id) {
+      if (family) {
+        router.go('/family');
+      } else if (widget.editing) {
+        router.go('/profile');
+      }
+    }
+    if (mounted) setState(() => busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context)!;
+    final t = AppLocalizations.of(context)!,
+        locale = Localizations.localeOf(context).languageCode;
+    birth.text = dateOfBirth == null
+        ? ''
+        : DateFormat.yMMMd(locale).format(dateOfBirth!);
     return AppScaffold(
-      title: t.completeProfile,
+      title: '',
       child: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, state) => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            const Icon(
-              Icons.person_outline_rounded,
-              size: 64,
-              color: AppColors.blue,
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: AppIconTile(
+                icon: PhosphorIconsDuotone.identificationCard,
+                size: 72,
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
             Text(
-              t.completeProfile,
-              style: Theme.of(context).textTheme.headlineLarge,
+              widget.editing ? t.editProfile : t.completeProfile,
+              style: Theme.of(context).textTheme.headlineMedium,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(t.completeSubtitle),
-            const SizedBox(height: 28),
+            const SizedBox(height: 24),
             if (state.status == AuthStatus.error &&
                 state.profile == null &&
                 !busy)
@@ -60,52 +109,119 @@ class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
                     AppTextField(
                       controller: name,
                       label: t.fullName,
+                      icon: PhosphorIconsBold.user,
                       maxLength: 120,
                       autofillHints: const [AutofillHints.name],
-                      validator: (value) => (value ?? '').trim().length < 2
-                          ? t.nameInvalid
-                          : null,
+                      validator: (v) =>
+                          (v ?? '').trim().length < 2 ? t.nameInvalid : null,
                     ),
                     const SizedBox(height: 16),
                     AppTextField(
                       controller: email,
                       label: t.email,
+                      icon: PhosphorIconsBold.envelopeSimple,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      validator: (value) =>
-                          value == null ||
-                              value.isEmpty ||
-                              RegExp(
-                                r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-                              ).hasMatch(value)
+                      validator: (v) =>
+                          v == null ||
+                              v.isEmpty ||
+                              RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(v)
                           ? null
                           : t.emailInvalid,
                     ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: birth,
+                      readOnly: true,
+                      enabled: !busy,
+                      decoration: InputDecoration(
+                        labelText: t.dateOfBirthOptional,
+                        prefixIcon: const Icon(
+                          PhosphorIconsBold.cake,
+                          size: 20,
+                          color: AppColors.secondary,
+                        ),
+                        suffixIcon: dateOfBirth == null
+                            ? const Icon(
+                                PhosphorIconsBold.calendarBlank,
+                                size: 20,
+                                color: AppColors.secondary,
+                              )
+                            : IconButton(
+                                tooltip: t.cancel,
+                                onPressed: busy
+                                    ? null
+                                    : () => setState(() => dateOfBirth = null),
+                                icon: const Icon(PhosphorIconsBold.x, size: 18),
+                              ),
+                      ),
+                      onTap: () async {
+                        final today = DateUtils.dateOnly(DateTime.now());
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate:
+                              dateOfBirth ??
+                              DateTime(today.year - 25, today.month, today.day),
+                          firstDate: DateTime(1900),
+                          lastDate: today,
+                          initialDatePickerMode: DatePickerMode.year,
+                        );
+                        if (picked != null && mounted) {
+                          setState(() => dateOfBirth = picked);
+                        }
+                      },
+                    ),
                     const SizedBox(height: 24),
                     if (state.failure != null) ...[
-                      Text(failureMessage(t, state.failure)),
+                      AuthNotice(
+                        icon: PhosphorIconsDuotone.warningCircle,
+                        tone: AppTone.rose,
+                        text: failureMessage(t, state.failure),
+                      ),
                       const SizedBox(height: 16),
                     ],
                     AppButton(
                       label: t.save,
                       busy: busy,
-                      onPressed: () async {
-                        if (!form.currentState!.validate()) return;
-                        setState(() => busy = true);
-                        await context.read<AuthCubit>().complete(
-                          name.text.trim(),
-                          email.text.trim().isEmpty ? null : email.text.trim(),
-                          Localizations.localeOf(context).languageCode,
-                        );
-                        if (mounted) setState(() => busy = false);
-                      },
+                      onPressed: () => save(false),
+                    ),
+                    const SizedBox(height: 20),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              const AppIconTile(
+                                icon: PhosphorIconsDuotone.usersThree,
+                                tone: AppTone.pink,
+                                size: 44,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(child: Text(t.registrationFamilyHelp)),
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                          OutlinedButton.icon(
+                            onPressed: busy ? null : () => save(true),
+                            icon: const Icon(
+                              PhosphorIconsBold.userPlus,
+                              size: 18,
+                            ),
+                            label: Text(t.saveAndAddFamily),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
               ),
-            TextButton(
-              onPressed: () => context.read<AuthCubit>().logout(),
-              child: Text(t.logout),
+            const SizedBox(height: 12),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              onPressed: busy ? null : () => context.read<AuthCubit>().logout(),
+              icon: const Icon(PhosphorIconsBold.signOut, size: 18),
+              label: Text(t.logout),
             ),
           ],
         ),

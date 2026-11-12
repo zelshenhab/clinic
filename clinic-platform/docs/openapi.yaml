@@ -823,6 +823,10 @@ paths:
                     - string
                     - "null"
                   format: email
+                date_of_birth:
+                  type: [string, "null"]
+                  format: date
+                  description: Optional birth date, not in the future
                 language:
                   type: string
                   enum:

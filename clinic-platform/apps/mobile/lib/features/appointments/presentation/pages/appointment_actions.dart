@@ -10,6 +10,10 @@ import '../../domain/entities/appointment.dart';
 import '../../domain/repositories/booking_repository.dart';
 import '../../domain/repositories/patient_tools_repository.dart';
 import '../bloc/appointments_cubit.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/schedule_pickers.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class AppointmentActions extends StatefulWidget {
   const AppointmentActions({
@@ -90,27 +94,59 @@ class _AppointmentActionsState extends State<AppointmentActions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 8,
+        Row(
           children: [
-            OutlinedButton(
-              onPressed: busy ? null : () => act(false),
-              child: Text(t.cancelAppointment),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: busy ? null : () => act(true),
+                child: _ButtonLabel(label: t.rescheduleAppointment),
+              ),
             ),
-            OutlinedButton(
-              onPressed: busy ? null : () => act(true),
-              child: Text(t.rescheduleAppointment),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  foregroundColor: AppColors.danger,
+                  side: BorderSide(
+                    color: AppColors.danger.withValues(alpha: .35),
+                    width: 1.4,
+                  ),
+                ),
+                onPressed: busy ? null : () => act(false),
+                child: _ButtonLabel(label: t.cancelAppointment),
+              ),
             ),
           ],
         ),
         if (failure != null)
-          Text(
-            failureMessage(t, failure),
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              failureMessage(t, failure),
+              style: const TextStyle(color: AppColors.danger),
+            ),
           ),
       ],
     );
   }
+}
+
+class _ButtonLabel extends StatelessWidget {
+  const _ButtonLabel({required this.label});
+  final String label;
+  @override
+  Widget build(BuildContext context) => Text(
+    label,
+    maxLines: 1,
+    overflow: TextOverflow.ellipsis,
+    style: const TextStyle(fontSize: 13.5),
+  );
 }
 
 class RescheduleDialog extends StatefulWidget {
@@ -174,6 +210,11 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
     }
   }
 
+  Future<void> pick(DateTime value) async {
+    setState(() => day = value);
+    await load();
+  }
+
   @override
   void dispose() {
     token.cancel();
@@ -184,7 +225,9 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!,
         locale = Localizations.localeOf(context).languageCode,
-        zone = tz.getLocation(widget.timezone);
+        zone = tz.getLocation(widget.timezone),
+        now = tz.TZDateTime.now(zone),
+        today = DateTime(now.year, now.month, now.day);
     return AlertDialog(
       title: Text(t.rescheduleAppointment),
       content: SizedBox(
@@ -194,48 +237,112 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(t.noticeMinutes(widget.minutes)),
-              Text('${t.clinicTimezone}: ${widget.timezone}'),
-              OutlinedButton(
-                onPressed: busy || loading
-                    ? null
-                    : () async {
-                        final now = tz.TZDateTime.now(zone),
-                            today = DateTime(now.year, now.month, now.day);
-                        final d = await showDatePicker(
-                          context: context,
-                          initialDate: day,
-                          firstDate: today,
-                          lastDate: today.add(const Duration(days: 180)),
-                        );
-                        if (d != null && mounted) {
-                          setState(() => day = d);
-                          await load();
-                        }
-                      },
-                child: Text(DateFormat('d MMMM y', locale).format(day)),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTone.amber.background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      PhosphorIconsBold.clockCountdown,
+                      size: 18,
+                      color: AppTone.amber.foreground,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t.noticeMinutes(widget.minutes),
+                        style: const TextStyle(
+                          color: AppColors.text,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(height: 14),
+              Text(t.chooseDate, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(64) + 22,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final d in [
+                      for (var i = 0; i < 14; i++) today.add(Duration(days: i)),
+                      if (day.difference(today).inDays >= 14) day,
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: AppDayChip(
+                          day: d,
+                          locale: locale,
+                          selected: DateUtils.isSameDay(d, day),
+                          onTap: busy || loading ? null : () => pick(d),
+                        ),
+                      ),
+                    AppCalendarChip(
+                      label: t.otherDate,
+                      onTap: busy || loading
+                          ? null
+                          : () async {
+                              final d = await showDatePicker(
+                                context: context,
+                                initialDate: day,
+                                firstDate: today,
+                                lastDate: today.add(const Duration(days: 180)),
+                              );
+                              if (d != null && mounted) await pick(d);
+                            },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(t.chooseTime, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 4),
+              AppMeta(
+                icon: PhosphorIconsBold.globeHemisphereEast,
+                label: '${t.clinicTimezone}: ${widget.timezone}',
+              ),
+              const SizedBox(height: 10),
               if (loading) const LinearProgressIndicator(),
-              if (!loading && slots.isEmpty) Text(t.noAvailableTimes),
+              if (!loading && slots.isEmpty)
+                Text(
+                  t.noAvailableTimes,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               Wrap(
                 spacing: 8,
-                children: slots
-                    .map(
-                      (s) => ChoiceChip(
-                        label: Text(
-                          DateFormat(
-                            'HH:mm',
-                          ).format(tz.TZDateTime.from(s.startsAt, zone)),
-                        ),
+                runSpacing: 8,
+                children: [
+                  for (final s in slots)
+                    SizedBox(
+                      width: 76,
+                      child: AppSlotChip(
+                        label: DateFormat(
+                          'HH:mm',
+                        ).format(tz.TZDateTime.from(s.startsAt, zone)),
                         selected: selected == s.startsAt,
-                        onSelected: busy
+                        onTap: busy
                             ? null
-                            : (_) => setState(() => selected = s.startsAt),
+                            : () => setState(() => selected = s.startsAt),
                       ),
-                    )
-                    .toList(),
+                    ),
+                ],
               ),
-              if (failure != null) Text(failureMessage(t, failure)),
+              if (failure != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    failureMessage(t, failure),
+                    style: const TextStyle(color: AppColors.danger),
+                  ),
+                ),
               if (failure != null && !busy)
                 TextButton(onPressed: load, child: Text(t.retry)),
             ],

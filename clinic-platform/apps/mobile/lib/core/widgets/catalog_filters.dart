@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../localization/app_localizations.dart';
+import '../theme/app_theme.dart';
 
 class CatalogFilters extends StatelessWidget {
   const CatalogFilters({
@@ -31,68 +33,117 @@ class CatalogFilters extends StatelessWidget {
       if (doctors) 'experience_desc': t.sortExperience,
     };
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (onSpecialty != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: DropdownButtonFormField<String>(
-              key: ValueKey('specialty:${specialties.keys.join()}:$specialty'),
-              initialValue: specialties.containsKey(specialty) ? specialty : '',
-              isExpanded: true,
-              decoration: InputDecoration(labelText: t.filterSpecialty),
-              items: [
-                DropdownMenuItem(value: '', child: Text(t.allSpecialties)),
-                ...specialties.entries.map(
-                  (e) => DropdownMenuItem(
-                    value: e.key,
-                    child: Text(
-                      e.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-              ],
-              onChanged: (value) => onSpecialty!(value == '' ? null : value),
-            ),
+          _ChipRow(
+            all: t.allSpecialties,
+            options: specialties,
+            selected: specialties.containsKey(specialty) ? specialty : null,
+            onSelected: onSpecialty!,
           ),
         if (onCategory != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: DropdownButtonFormField<String>(
-              key: ValueKey('category:${categories.keys.join()}:$category'),
-              initialValue: categories.containsKey(category) ? category : '',
-              isExpanded: true,
-              decoration: InputDecoration(labelText: t.category),
-              items: [
-                DropdownMenuItem(value: '', child: Text(t.allCategories)),
-                ...categories.entries.map(
-                  (e) => DropdownMenuItem(
-                    value: e.key,
-                    child: Text(
-                      e.value,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+          _ChipRow(
+            all: t.allCategories,
+            options: categories,
+            selected: categories.containsKey(category) ? category : null,
+            onSelected: onCategory!,
+          ),
+        PopupMenuButton<String>(
+          tooltip: t.sortLabel,
+          initialValue: sort,
+          onSelected: onSort,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          itemBuilder: (_) => [
+            for (final e in sorts.entries)
+              PopupMenuItem(
+                value: e.key,
+                child: Row(
+                  children: [
+                    Icon(
+                      e.key == sort
+                          ? PhosphorIconsFill.checkCircle
+                          : PhosphorIconsRegular.circle,
+                      size: 18,
+                      color: e.key == sort ? AppColors.blue : AppColors.border,
+                    ),
+                    const SizedBox(width: 10),
+                    Text(e.value),
+                  ],
+                ),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  PhosphorIconsBold.sortAscending,
+                  size: 16,
+                  color: AppColors.secondary,
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    '${t.sortLabel}: ${sorts[sort] ?? sorts.values.first}',
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.text,
                     ),
                   ),
                 ),
+                const Icon(
+                  PhosphorIconsBold.caretDown,
+                  size: 14,
+                  color: AppColors.secondary,
+                ),
               ],
-              onChanged: (value) => onCategory!(value == '' ? null : value),
             ),
           ),
-        DropdownButtonFormField<String>(
-          key: ValueKey('sort:$sort'),
-          initialValue: sort,
-          isExpanded: true,
-          decoration: InputDecoration(labelText: t.sortLabel),
-          items: sorts.entries
-              .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-              .toList(),
-          onChanged: (value) {
-            if (value != null) onSort(value);
-          },
         ),
       ],
     );
   }
+}
+
+class _ChipRow extends StatelessWidget {
+  const _ChipRow({
+    required this.all,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
+  final String all;
+  final Map<String, String> options;
+  final String? selected;
+  final ValueChanged<String?> onSelected;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (final (id, label) in [
+            (null, all),
+            for (final e in options.entries) (e.key, e.value),
+          ])
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                showCheckmark: false,
+                label: Text(label),
+                selected: selected == id,
+                onSelected: (_) => onSelected(id),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
 }

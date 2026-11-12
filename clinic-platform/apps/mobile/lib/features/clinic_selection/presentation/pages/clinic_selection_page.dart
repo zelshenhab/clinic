@@ -7,6 +7,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/failure_message.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../bloc/clinic_cubit.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../widgets/clinic_card.dart';
 
 class ClinicSelectionPage extends StatelessWidget {
@@ -19,7 +20,7 @@ class ClinicSelectionPage extends StatelessWidget {
         IconButton(
           tooltip: t.chooseLanguage,
           onPressed: () => context.push('/settings'),
-          icon: const Icon(Icons.language),
+          icon: const Icon(PhosphorIconsRegular.globe),
         ),
       ],
       title: t.appTitle,
@@ -27,17 +28,17 @@ class ClinicSelectionPage extends StatelessWidget {
         builder: (context, state) => RefreshIndicator(
           onRefresh: context.read<ClinicCubit>().load,
           child: ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               Text(t.ourClinics, style: Theme.of(context).textTheme.labelSmall),
               const SizedBox(height: 12),
               Text(
                 t.chooseClinic,
-                style: Theme.of(context).textTheme.headlineLarge,
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
               const SizedBox(height: 12),
               Text(t.chooseSubtitle),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               if (state.status == ClinicStatus.loading ||
                   state.status == ClinicStatus.initial)
                 const AppSkeleton()
@@ -49,7 +50,7 @@ class ClinicSelectionPage extends StatelessWidget {
               else if (state.clinics.isEmpty)
                 AppEmptyState(
                   title: t.noClinics,
-                  icon: Icons.local_hospital_outlined,
+                  icon: PhosphorIconsDuotone.hospital,
                 )
               else
                 ...state.clinics.map(
@@ -57,6 +58,7 @@ class ClinicSelectionPage extends StatelessWidget {
                     padding: const EdgeInsets.only(bottom: 24),
                     child: ClinicCard(
                       clinic: clinic,
+                      current: state.selected?.id == clinic.id,
                       select: () async {
                         await context.read<ClinicCubit>().select(clinic);
                         if (context.mounted &&
@@ -68,9 +70,12 @@ class ClinicSelectionPage extends StatelessWidget {
                     ),
                   ),
                 ),
-              const Icon(
-                Icons.health_and_safety_outlined,
-                color: AppColors.blue,
+              const Center(
+                child: AppIconTile(
+                  icon: PhosphorIconsDuotone.shieldCheck,
+                  tone: AppTone.teal,
+                  size: 44,
+                ),
               ),
               const SizedBox(height: 8),
               Text(t.healthCare, textAlign: TextAlign.center),

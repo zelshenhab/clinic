@@ -14,7 +14,7 @@ export function accountRoutes(auth:AuthGateway,patients:PatientRepository) {
  router.post('/auth/logout',async(req,res)=>{await auth.logout(req.headers.authorization!.slice(7));ok(res,null);});
  router.get('/me/profile',async(_req,res)=>ok(res,await patients.profile(res.locals.user.id)));
  router.patch('/me/profile',async(req,res)=>{
-  const input=z.object({full_name:z.string().trim().min(2).max(120),email:z.email().nullable().optional(),language:z.enum(['ru','en']).optional()}).strict().parse(req.body);
+  const input=z.object({full_name:z.string().trim().min(2).max(120),email:z.email().nullable().optional(),language:z.enum(['ru','en']).optional(),date_of_birth:z.iso.date().refine(d=>d<=new Date().toISOString().slice(0,10)).nullable().optional()}).strict().parse(req.body);
   ok(res,await patients.update(res.locals.user.id,input));
  });
  const familyMember=z.object({full_name:z.string().trim().min(2).max(120),relationship:z.enum(['child','spouse','parent','sibling','other']),date_of_birth:z.iso.date().refine(d=>d<=new Date().toISOString().slice(0,10)).nullable().optional()}).strict();

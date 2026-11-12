@@ -29,6 +29,9 @@ class ApiNotificationRepository implements NotificationRepository {
               : DateTime.parse(row['read_at'] as String),
           kind: row['kind'] as String? ?? 'general',
           context: Map<String, dynamic>.from(row['context'] as Map? ?? {}),
+          createdAt: row['created_at'] == null
+              ? null
+              : DateTime.parse(row['created_at'] as String),
         );
       }).toList(),
     );

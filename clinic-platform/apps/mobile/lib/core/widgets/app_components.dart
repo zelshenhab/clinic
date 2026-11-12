@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/app_theme.dart';
 import '../localization/app_localizations.dart';
 
@@ -55,17 +56,125 @@ class AppCard extends StatelessWidget {
     padding: padding,
     decoration: BoxDecoration(
       color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: AppColors.border),
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      border: Border.all(color: AppColors.border.withValues(alpha: .7)),
       boxShadow: [
         BoxShadow(
-          color: AppColors.darkBlue.withValues(alpha: .035),
-          blurRadius: 20,
-          offset: const Offset(0, 6),
+          color: AppColors.darkBlue.withValues(alpha: .05),
+          blurRadius: 24,
+          offset: const Offset(0, 8),
         ),
       ],
     ),
     child: child,
+  );
+}
+
+// Rounded colored square holding an icon; duotone icons get a tinted second layer.
+class AppIconTile extends StatelessWidget {
+  const AppIconTile({
+    super.key,
+    required this.icon,
+    this.tone = AppTone.blue,
+    this.size = 48,
+  });
+  final IconData icon;
+  final AppTone tone;
+  final double size;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: tone.background,
+      borderRadius: BorderRadius.circular(size * .3),
+    ),
+    alignment: Alignment.center,
+    child: PhosphorIcon(
+      icon,
+      size: size * .54,
+      color: tone.foreground,
+      duotoneSecondaryColor: tone.foreground,
+      duotoneSecondaryOpacity: .28,
+    ),
+  );
+}
+
+class AppBadge extends StatelessWidget {
+  const AppBadge({super.key, required this.label, this.tone = AppTone.blue});
+  final String label;
+  final AppTone tone;
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: tone.background,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        color: tone.foreground,
+      ),
+    ),
+  );
+}
+
+class AppMeta extends StatelessWidget {
+  const AppMeta({super.key, required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15, color: AppColors.secondary),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ),
+    ],
+  );
+}
+
+class AppSectionHeader extends StatelessWidget {
+  const AppSectionHeader({
+    super.key,
+    required this.title,
+    this.action,
+    this.onAction,
+  });
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 28, bottom: 12),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+        ),
+        if (action != null)
+          TextButton(
+            onPressed: onAction,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              minimumSize: const Size(0, 36),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(action!),
+                const SizedBox(width: 4),
+                const Icon(PhosphorIconsBold.caretRight, size: 14),
+              ],
+            ),
+          ),
+      ],
+    ),
   );
 }
 
@@ -78,9 +187,11 @@ class AppTextField extends StatelessWidget {
     this.keyboardType,
     this.maxLength,
     this.autofillHints,
+    this.icon,
   });
   final TextEditingController controller;
   final String label;
+  final IconData? icon;
   final String? Function(String?)? validator;
   final TextInputType? keyboardType;
   final int? maxLength;
@@ -88,7 +199,13 @@ class AppTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TextFormField(
     controller: controller,
-    decoration: InputDecoration(labelText: label, counterText: ''),
+    decoration: InputDecoration(
+      labelText: label,
+      counterText: '',
+      prefixIcon: icon == null
+          ? null
+          : Icon(icon, size: 20, color: AppColors.secondary),
+    ),
     validator: validator,
     keyboardType: keyboardType,
     maxLength: maxLength,
@@ -104,7 +221,11 @@ class AppErrorView extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     child: Column(
       children: [
-        const Icon(Icons.cloud_off_outlined, size: 40, color: AppColors.blue),
+        const AppIconTile(
+          icon: PhosphorIconsDuotone.cloudSlash,
+          tone: AppTone.slate,
+          size: 64,
+        ),
         const SizedBox(height: 16),
         Text(message, textAlign: TextAlign.center),
         const SizedBox(height: 20),
@@ -119,7 +240,7 @@ class AppEmptyState extends StatelessWidget {
     super.key,
     required this.title,
     this.body,
-    this.icon = Icons.calendar_month_outlined,
+    this.icon = PhosphorIconsDuotone.calendarBlank,
   });
   final String title;
   final String? body;
@@ -128,14 +249,7 @@ class AppEmptyState extends StatelessWidget {
   Widget build(BuildContext context) => AppCard(
     child: Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: AppColors.lightBlue,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 36, color: AppColors.blue),
-        ),
+        AppIconTile(icon: icon, size: 72),
         const SizedBox(height: 20),
         Text(
           title,

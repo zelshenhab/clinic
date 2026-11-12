@@ -4,10 +4,11 @@ import '../../../../core/widgets/catalog_detail_page.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/catalog_format.dart';
+import '../../../../core/theme/medical_icons.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../domain/entities/specialty_detail.dart';
 import '../bloc/specialty_detail_cubit.dart';
-import '../widgets/specialty_card.dart';
 import '../../../doctors/presentation/widgets/doctor_card.dart';
 import '../../../services/presentation/widgets/service_card.dart';
 
@@ -26,83 +27,78 @@ class SpecialtyDetailPage extends StatelessWidget {
       clinicId: clinicId,
       title: t.specialties,
       load: (c, l) => c.get(clinicId, id, l),
-      content: (data) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: AppColors.lightBlue,
-              borderRadius: BorderRadius.circular(20),
+      content: (data) {
+        final visual = specialtyVisual(data.specialty.icon);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: visual.tone.background,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AppIconTile(
+                    icon: visual.icon,
+                    tone: AppTone(Colors.white, visual.tone.foreground),
+                    size: 64,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    localized(data.specialty.name, locale),
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    localized(data.specialty.description, locale),
+                    style: const TextStyle(color: AppColors.text, height: 1.45),
+                  ),
+                  const SizedBox(height: 16),
+                  AppButton(
+                    label: t.bookAppointment,
+                    icon: PhosphorIconsBold.calendarPlus,
+                    onPressed: () => context.push('/booking?specialtyId=$id'),
+                  ),
+                ],
+              ),
             ),
-            child: Icon(
-              specialtyIcon(data.specialty.icon),
-              size: 40,
-              color: AppColors.blue,
+            AppSectionHeader(
+              title: t.relatedDoctors,
+              action: t.seeAll,
+              onAction: () => context.go('/doctors?specialtyId=$id'),
             ),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            localized(data.specialty.name, locale),
-            style: Theme.of(context).textTheme.headlineLarge,
-          ),
-          const SizedBox(height: 12),
-          Text(localized(data.specialty.description, locale)),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t.relatedDoctors,
-                  style: Theme.of(context).textTheme.titleLarge,
+            if (data.doctors.items.isEmpty)
+              AppEmptyState(
+                title: t.noDoctors,
+                icon: PhosphorIconsDuotone.stethoscope,
+              )
+            else
+              ...data.doctors.items.map(
+                (d) => Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: DoctorCard(doctor: d),
                 ),
               ),
-              TextButton(
-                onPressed: () => context.go('/doctors?specialtyId=$id'),
-                child: Text(t.seeAll),
-              ),
-            ],
-          ),
-          if (data.doctors.items.isEmpty)
-            AppEmptyState(title: t.noDoctors)
-          else
-            ...data.doctors.items.map(
-              (d) => Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: DoctorCard(doctor: d),
-              ),
+            AppSectionHeader(
+              title: t.relatedServices,
+              action: t.seeAll,
+              onAction: () => context.push('/services?specialtyId=$id'),
             ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  t.relatedServices,
-                  style: Theme.of(context).textTheme.titleLarge,
+            if (data.services.items.isEmpty)
+              AppEmptyState(title: t.noSearchResults)
+            else
+              ...data.services.items.map(
+                (s) => Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: ServiceCard(service: s),
                 ),
               ),
-              TextButton(
-                onPressed: () => context.push('/services?specialtyId=$id'),
-                child: Text(t.seeAll),
-              ),
-            ],
-          ),
-          if (data.services.items.isEmpty)
-            AppEmptyState(title: t.noSearchResults)
-          else
-            ...data.services.items.map(
-              (s) => Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: ServiceCard(service: s),
-              ),
-            ),
-          const SizedBox(height: 24),
-          AppButton(
-            label: t.bookAppointment,
-            onPressed: () => context.push('/booking?specialtyId=$id'),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }

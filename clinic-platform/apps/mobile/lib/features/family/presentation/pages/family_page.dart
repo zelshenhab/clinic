@@ -6,6 +6,8 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/failure_message.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_components.dart';
+import '../../../../core/theme/medical_icons.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../domain/entities/family_member.dart';
 import '../../domain/repositories/family_repository.dart';
 
@@ -17,6 +19,39 @@ String relationshipLabel(AppLocalizations t, FamilyRelationship value) =>
       FamilyRelationship.sibling => t.relationSibling,
       FamilyRelationship.other => t.relationOther,
     };
+
+MedicalIcon relationshipVisual(FamilyRelationship value) => switch (value) {
+  FamilyRelationship.child => (
+    icon: PhosphorIconsDuotone.baby,
+    tone: AppTone.pink,
+  ),
+  FamilyRelationship.spouse => (
+    icon: PhosphorIconsDuotone.heart,
+    tone: AppTone.rose,
+  ),
+  FamilyRelationship.parent => (
+    icon: PhosphorIconsDuotone.user,
+    tone: AppTone.violet,
+  ),
+  FamilyRelationship.sibling => (
+    icon: PhosphorIconsDuotone.users,
+    tone: AppTone.sky,
+  ),
+  FamilyRelationship.other => (
+    icon: PhosphorIconsDuotone.userCircle,
+    tone: AppTone.slate,
+  ),
+};
+
+int _age(DateTime birth) {
+  final now = DateTime.now();
+  var years = now.year - birth.year;
+  if (now.month < birth.month ||
+      (now.month == birth.month && now.day < birth.day)) {
+    years--;
+  }
+  return years;
+}
 
 class FamilyPage extends StatefulWidget {
   const FamilyPage({super.key, required this.family});
@@ -103,57 +138,190 @@ class _FamilyPageState extends State<FamilyPage> {
       child: RefreshIndicator(
         onRefresh: load,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Text(t.familyMembersHelp),
-            const SizedBox(height: 16),
-            if (loading) const LinearProgressIndicator(),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppTone.pink.background,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+              ),
+              child: Row(
+                children: [
+                  AppIconTile(
+                    icon: PhosphorIconsDuotone.usersThree,
+                    tone: AppTone(Colors.white, AppTone.pink.foreground),
+                    size: 48,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      t.familyMembersHelp,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontWeight: FontWeight.w600,
+                        height: 1.4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            if (loading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: LinearProgressIndicator(),
+              ),
             if (failure != null)
               AppErrorView(message: failureMessage(t, failure), retry: load),
             if (!loading && failure == null && members.isEmpty)
               AppEmptyState(
                 title: t.noFamilyMembers,
-                icon: Icons.family_restroom_outlined,
+                body: t.familyEmptyBody,
+                icon: PhosphorIconsDuotone.usersThree,
               ),
             for (final m in members)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: AppCard(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(
-                      backgroundColor: AppColors.lightBlue,
-                      child: Icon(Icons.person_outline, color: AppColors.blue),
-                    ),
-                    title: Text(m.fullName),
-                    subtitle: Text(
-                      [
-                        relationshipLabel(t, m.relationship),
-                        if (m.dateOfBirth != null)
-                          DateFormat('d MMMM y', locale).format(m.dateOfBirth!),
-                      ].join(' · '),
-                    ),
-                    onTap: () => edit(m),
-                    trailing: IconButton(
-                      tooltip: t.removeFamilyMember,
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => remove(m),
-                    ),
-                  ),
+                child: _MemberCard(
+                  member: m,
+                  locale: locale,
+                  onEdit: () => edit(m),
+                  onRemove: () => remove(m),
                 ),
               ),
             const SizedBox(height: 8),
             if (!loading && failure == null)
               AppButton(
                 label: t.addFamilyMember,
-                icon: Icons.person_add_alt_outlined,
+                icon: PhosphorIconsBold.userPlus,
                 onPressed: () => edit(),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MemberCard extends StatelessWidget {
+  const _MemberCard({
+    required this.member,
+    required this.locale,
+    required this.onEdit,
+    required this.onRemove,
+  });
+  final FamilyMember member;
+  final String locale;
+  final VoidCallback onEdit, onRemove;
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!,
+        visual = relationshipVisual(member.relationship),
+        initials = member.fullName
+            .split(RegExp(r'\s+'))
+            .where((p) => p.isNotEmpty)
+            .take(2)
+            .map((p) => p.characters.first.toUpperCase())
+            .join();
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        onTap: onEdit,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: visual.tone.background,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    color: visual.tone.foreground,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      member.fullName,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        AppBadge(
+                          label: relationshipLabel(t, member.relationship),
+                          tone: visual.tone,
+                        ),
+                        if (member.dateOfBirth != null)
+                          AppMeta(
+                            icon: PhosphorIconsBold.cake,
+                            label:
+                                '${t.yearsOld(_age(member.dateOfBirth!))} · ${DateFormat('d MMM y', locale).format(member.dateOfBirth!)}',
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<bool>(
+                icon: const Icon(
+                  PhosphorIconsBold.dotsThreeVertical,
+                  color: AppColors.secondary,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                onSelected: (remove) => remove ? onRemove() : onEdit(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: false,
+                    child: Row(
+                      children: [
+                        const Icon(PhosphorIconsBold.pencilSimple, size: 18),
+                        const SizedBox(width: 10),
+                        Text(t.edit),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: true,
+                    child: Row(
+                      children: [
+                        const Icon(
+                          PhosphorIconsBold.trash,
+                          size: 18,
+                          color: AppColors.danger,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          t.removeFamilyMember,
+                          style: const TextStyle(color: AppColors.danger),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -208,10 +376,10 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!,
         locale = Localizations.localeOf(context).languageCode;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         24,
-        24,
+        0,
         24,
         24 + MediaQuery.viewInsetsOf(context).bottom,
       ),
@@ -225,7 +393,7 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
               widget.member == null ? t.addFamilyMember : t.editFamilyMember,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             AppTextField(
               controller: name,
               label: t.fullName,
@@ -234,31 +402,35 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
               validator: (value) =>
                   (value ?? '').trim().length < 2 ? t.nameInvalid : null,
             ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<FamilyRelationship>(
-              isExpanded: true,
-              initialValue: relationship,
-              decoration: InputDecoration(labelText: t.relationship),
-              items: [
+            const SizedBox(height: 20),
+            Text(t.relationship, style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
                 for (final r in FamilyRelationship.values)
-                  DropdownMenuItem(
-                    value: r,
-                    child: Text(relationshipLabel(t, r)),
+                  ChoiceChip(
+                    avatar: Icon(
+                      relationshipVisual(r).icon,
+                      size: 18,
+                      color: relationship == r
+                          ? Colors.white
+                          : relationshipVisual(r).tone.foreground,
+                    ),
+                    showCheckmark: false,
+                    label: Text(relationshipLabel(t, r)),
+                    selected: relationship == r,
+                    onSelected: busy
+                        ? null
+                        : (_) => setState(() => relationship = r),
                   ),
               ],
-              onChanged: busy
-                  ? null
-                  : (v) => setState(() => relationship = v ?? relationship),
             ),
-            const SizedBox(height: 16),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.cake_outlined),
-              label: Text(
-                birth == null
-                    ? t.dateOfBirthOptional
-                    : DateFormat('d MMMM y', locale).format(birth!),
-              ),
-              onPressed: busy
+            const SizedBox(height: 20),
+            InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              onTap: busy
                   ? null
                   : () async {
                       final now = DateTime.now(),
@@ -273,21 +445,41 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
                         setState(() => birth = chosen);
                       }
                     },
-            ),
-            if (birth != null)
-              TextButton(
-                onPressed: busy ? null : () => setState(() => birth = null),
-                child: Text(t.clearDate),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: t.dateOfBirthOptional,
+                  prefixIcon: const Icon(
+                    PhosphorIconsBold.cake,
+                    color: AppColors.secondary,
+                  ),
+                  suffixIcon: birth == null
+                      ? null
+                      : IconButton(
+                          tooltip: t.clearDate,
+                          icon: const Icon(PhosphorIconsBold.x, size: 18),
+                          onPressed: busy
+                              ? null
+                              : () => setState(() => birth = null),
+                        ),
+                ),
+                isEmpty: birth == null,
+                child: birth == null
+                    ? null
+                    : Text(
+                        DateFormat('d MMMM y', locale).format(birth!),
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
               ),
+            ),
             if (failure != null)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
+                padding: const EdgeInsets.only(top: 12),
                 child: Text(
                   failureMessage(t, failure),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: const TextStyle(color: AppColors.danger),
                 ),
               ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             AppButton(label: t.save, busy: busy, onPressed: save),
           ],
         ),

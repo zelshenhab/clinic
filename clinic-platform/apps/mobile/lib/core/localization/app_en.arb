@@ -273,5 +273,69 @@
   "docPrescription": "Prescription",
   "docOther": "Document",
   "openDocument": "Open",
-  "documentUnavailable": "Could not open the document. Try again."
+  "documentUnavailable": "Could not open the document. Try again.",
+  "demoPhoneHelp": "Local test account: +1 2025550123 · code 123456. No SMS is sent.",
+  "dateOfBirth": "Date of birth",
+  "editProfile": "Edit my details",
+  "saveAndAddFamily": "Save and add a family member",
+  "registrationFamilyHelp": "You can add relatives after saving your details and book appointments for them.",
+  "heroTitle": "Book a doctor online",
+  "heroBody": "Choose a specialist and a convenient time — no calls and no queues.",
+  "chooseDate": "Choose a date",
+  "chooseTime": "Choose a time",
+  "morning": "Morning",
+  "afternoon": "Afternoon",
+  "evening": "Evening",
+  "otherDate": "Other date",
+  "yourChoice": "Your choice",
+  "appointmentDetails": "Appointment details",
+  "change": "Change",
+  "doctorNotSelected": "Doctor not selected",
+  "serviceNotSelected": "Service not selected",
+  "doctor": "Doctor",
+  "service": "Service",
+  "clinic": "Clinic",
+  "familyEmptyBody": "Add children, parents or a spouse to book appointments and keep their medical documents in one account.",
+  "yearsOld": "{years, plural, =1{1 year old} other{{years} years old}}",
+  "@yearsOld": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "edit": "Edit",
+  "appearanceAndLanguage": "Language",
+  "currentClinic": "Current clinic",
+  "aboutApp": "About the app",
+  "aboutAppBody": "Online booking, medical documents and family profile for clinic patients.",
+  "settingsSaved": "Saved",
+  "upcoming": "Upcoming",
+  "history": "History",
+  "noUpcoming": "No upcoming appointments",
+  "noUpcomingBody": "Book a doctor online — it takes less than a minute.",
+  "noHistory": "Past and cancelled appointments will appear here",
+  "nextAppointment": "Next appointment",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "inDays": "{days, plural, =1{In 1 day} other{In {days} days}}",
+  "@inDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "waitlistShort": "Waitlist requests and offers",
+  "newNotifications": "New",
+  "earlierNotifications": "Earlier",
+  "noNotificationsBody": "Booking confirmations, reminders and new documents will appear here.",
+  "open": "Open",
+  "documentsIntro": "Doctor's reports, test results and imaging from the clinic, for you and your family.",
+  "esiaLogin": "Sign in with Gosuslugi",
+  "soon": "Soon",
+  "or": "or",
+  "esiaSoonTitle": "Sign in with Gosuslugi",
+  "esiaSoonBody": "Soon you will be able to sign in with your Gosuslugi (ESIA) account — no SMS code and with verified personal details. For now, please sign in with your phone number.",
+  "gotIt": "Got it"
 }

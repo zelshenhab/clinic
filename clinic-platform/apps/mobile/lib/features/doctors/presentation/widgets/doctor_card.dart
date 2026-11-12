@@ -5,6 +5,7 @@ import '../../../../core/widgets/catalog_image.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/catalog_format.dart';
 import '../../../../core/theme/app_theme.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../domain/entities/doctor.dart';
 
 class DoctorCard extends StatelessWidget {
@@ -15,79 +16,105 @@ class DoctorCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!,
         locale = Localizations.localeOf(context).languageCode;
+    final profile = Uri(
+          path: '/doctors/${doctor.id}',
+          queryParameters: {'serviceId': ?serviceId},
+        ).toString(),
+        booking = Uri(
+          path: '/booking',
+          queryParameters: {'doctorId': doctor.id, 'serviceId': ?serviceId},
+        ).toString();
     return AppCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CatalogImage(
-                url: doctor.photoUrl,
-                asset: 'assets/images/doctor.svg',
-                label: t.demoAvatar,
-                height: 100,
-                width: 86,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      localized(doctor.name, locale),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      doctor.specialties
-                          .map((s) => localized(s.name, locale))
-                          .join(' · '),
-                    ),
-                    if (doctor.experienceYears != null) ...[
-                      const SizedBox(height: 6),
-                      Text(t.yearsExperience(doctor.experienceYears!)),
-                    ],
-                    if (doctor.startingPrice != null) ...[
-                      const SizedBox(height: 6),
+          InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => context.push(profile),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CatalogImage(
+                  url: doctor.photoUrl,
+                  asset: 'assets/images/doctor.svg',
+                  label: t.demoAvatar,
+                  height: 96,
+                  width: 82,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        t.priceFrom(rub(doctor.startingPrice!, locale)),
-                        style: const TextStyle(
-                          color: AppColors.darkBlue,
-                          fontWeight: FontWeight.w700,
-                        ),
+                        localized(doctor.name, locale),
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final s in doctor.specialties)
+                            AppBadge(
+                              label: localized(s.name, locale),
+                              tone: AppTone.blue,
+                            ),
+                        ],
+                      ),
+                      if (doctor.experienceYears != null) ...[
+                        const SizedBox(height: 8),
+                        AppMeta(
+                          icon: PhosphorIconsBold.briefcase,
+                          label: t.yearsExperience(doctor.experienceYears!),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: () => context.push(
-                  Uri(
-                    path: '/doctors/${doctor.id}',
-                    queryParameters: {'serviceId': ?serviceId},
-                  ).toString(),
-                ),
-                child: Text(t.viewProfile),
+          if (doctor.startingPrice != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              t.priceFrom(rub(doctor.startingPrice!, locale)),
+              style: const TextStyle(
+                fontSize: 17,
+                color: AppColors.darkBlue,
+                fontWeight: FontWeight.w800,
               ),
-              FilledButton(
-                onPressed: () => context.push(
-                  Uri(
-                    path: '/booking',
-                    queryParameters: {
-                      'doctorId': doctor.id,
-                      'serviceId': ?serviceId,
-                    },
-                  ).toString(),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => context.push(booking),
+                  icon: const Icon(PhosphorIconsBold.calendarPlus, size: 18),
+                  label: Text(
+                    t.bookAppointment,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-                child: Text(t.bookAppointment),
+              ),
+              const SizedBox(width: 10),
+              Tooltip(
+                message: t.viewProfile,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(52, 52),
+                  ),
+                  onPressed: () => context.push(profile),
+                  child: Semantics(
+                    label: t.viewProfile,
+                    child: const Icon(PhosphorIconsBold.userCircle, size: 22),
+                  ),
+                ),
               ),
             ],
           ),

@@ -116,7 +116,12 @@ class FakeProfiles implements ProfileRepository {
   Future<PatientProfile> save(
     String name,
     String? email,
-    String language,
-  ) async =>
-      profile = PatientProfile(id: 'test-user', fullName: name, email: email);
+    String language, {
+    DateTime? dateOfBirth,
+  }) async => profile = PatientProfile(
+    id: 'test-user',
+    fullName: name,
+    email: email,
+    dateOfBirth: dateOfBirth,
+  );
 }

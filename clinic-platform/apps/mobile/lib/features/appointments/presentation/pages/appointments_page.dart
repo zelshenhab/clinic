@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/localization/catalog_format.dart';
-import '../../domain/repositories/patient_tools_repository.dart';
-import '../../domain/repositories/booking_repository.dart';
-import 'appointment_actions.dart';
 import 'package:intl/intl.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 import 'package:timezone/timezone.dart' as tz;
-import '../../../../core/widgets/scoped_list_view.dart';
-import '../../../../core/widgets/app_components.dart';
 import '../../../../core/localization/app_localizations.dart';
+import '../../../../core/localization/catalog_format.dart';
+import '../../../../core/localization/failure_message.dart';
+import '../../../../core/network/scoped_list_cubit.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../domain/entities/appointment.dart';
-import '../bloc/appointments_cubit.dart';
-import '../../../clinic_selection/domain/entities/clinic.dart';
 import '../../../../core/utils/calendar_export.dart';
 import '../../../../core/widgets/add_to_calendar_button.dart';
+import '../../../../core/widgets/app_components.dart';
+import '../../../../core/widgets/app_skeleton.dart';
+import '../../../clinic_selection/domain/entities/clinic.dart';
+import '../../domain/entities/appointment.dart';
+import '../../domain/repositories/booking_repository.dart';
+import '../../domain/repositories/patient_tools_repository.dart';
+import '../bloc/appointments_cubit.dart';
+import 'appointment_actions.dart';
 
-class AppointmentsPage extends StatelessWidget {
+class AppointmentsPage extends StatefulWidget {
   const AppointmentsPage({
     super.key,
     required this.clinicId,
@@ -30,109 +34,471 @@ class AppointmentsPage extends StatelessWidget {
   final PatientToolsRepository? tools;
   final BookingRepository? booking;
   @override
+  State<AppointmentsPage> createState() => _AppointmentsPageState();
+}
+
+class _AppointmentsPageState extends State<AppointmentsPage> {
+  bool history = false;
+  @override
+  void initState() {
+    super.initState();
+    context.read<AppointmentsCubit>().load(widget.clinicId);
+  }
+
+  @override
+  void didUpdateWidget(covariant AppointmentsPage old) {
+    super.didUpdateWidget(old);
+    if (old.clinicId != widget.clinicId) {
+      context.read<AppointmentsCubit>().load(widget.clinicId);
+    }
+  }
+
+  bool _upcoming(Appointment a) =>
+      ['pending', 'confirmed'].contains(a.status) &&
+      a.attendanceStatus != 'finished' &&
+      (a.endsAt ?? a.startsAt.add(const Duration(minutes: 30))).isAfter(
+        DateTime.now(),
+      );
+
+  @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    final locale = Localizations.localeOf(context).languageCode;
-    return ScopedListView<Appointment, AppointmentsCubit>(
-      clinicId: clinicId,
-      title: t.appointments,
-      empty: t.noAppointments,
-      footer: Column(
-        children: [
-          Text(t.bookingDetails),
-          TextButton(
-            onPressed: () => context.push("/waitlist"),
-            child: Text(t.waitlist),
-          ),
-        ],
-      ),
-      itemBuilder: (item) {
-        final status = switch (item.status) {
-          'pending' => t.pending,
-          'confirmed' => t.confirmed,
-          'completed' => t.completed,
-          'cancelled' => t.cancelled,
-          'no_show' => t.noShow,
-          _ => t.unknownError,
-        };
-        final time = tz.TZDateTime.from(
-          item.startsAt,
-          tz.getLocation(timezone),
-        );
-        return AppCard(
-          child: Row(
+    return BlocBuilder<AppointmentsCubit, ListState<Appointment>>(
+      builder: (context, state) {
+        final upcoming = state.items.where(_upcoming).toList()
+          ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+        final past = state.items.where((a) => !_upcoming(a)).toList()
+          ..sort((a, b) => b.startsAt.compareTo(a.startsAt));
+        final shown = history ? past : upcoming;
+        final ready =
+            state.clinicId == widget.clinicId &&
+            state.status != ListStatus.initial &&
+            state.status != ListStatus.loading;
+        return RefreshIndicator(
+          onRefresh: () =>
+              context.read<AppointmentsCubit>().load(widget.clinicId),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             children: [
-              const Icon(Icons.calendar_month_outlined, color: AppColors.blue),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      DateFormat('d MMMM y · HH:mm', locale).format(time),
-                      style: Theme.of(context).textTheme.titleMedium,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      t.appointments,
+                      style: Theme.of(context).textTheme.headlineMedium,
                     ),
-                    Text(status),
-                    if (item.familyMemberId != null &&
-                        (item.patientName ?? '').isNotEmpty)
-                      Text(t.appointmentFor(item.patientName!)),
-                    if (item.doctorName.isNotEmpty)
-                      Text(localized(item.doctorName, locale)),
-                    if (item.serviceName.isNotEmpty)
-                      Text(localized(item.serviceName, locale)),
-                    if (item.attendanceStatus != "scheduled")
-                      Text(switch (item.attendanceStatus) {
-                        "arrived" => t.arrived,
-                        "waiting" => t.waiting,
-                        "in_consultation" => t.inConsultation,
-                        "finished" => t.completed,
-                        _ => "",
-                      }),
-                    if (tools != null &&
-                        booking != null &&
-                        item.updatedAt != null &&
-                        item.doctorId != null &&
-                        item.serviceId != null &&
-                        item.startsAt.isAfter(DateTime.now()) &&
-                        ["pending", "confirmed"].contains(item.status) &&
-                        item.attendanceStatus == "scheduled")
-                      AppointmentActions(
-                        appointment: item,
-                        tools: tools!,
-                        booking: booking!,
-                        timezone: timezone,
-                      ),
-                    if (item.startsAt.isAfter(DateTime.now()) &&
-                        ["pending", "confirmed"].contains(item.status))
-                      AddToCalendarButton(
-                        entry: CalendarEntry(
-                          title: t.calendarEventTitle(
-                            localized(item.doctorName, locale),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    onPressed: () => context.push('/booking'),
+                    child: const Icon(PhosphorIconsBold.plus, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              _Tabs(
+                history: history,
+                upcomingCount: ready ? upcoming.length : null,
+                historyCount: ready ? past.length : null,
+                onChanged: (value) => setState(() => history = value),
+              ),
+              const SizedBox(height: 16),
+              if (!ready)
+                const AppSkeleton()
+              else if (state.status == ListStatus.error)
+                AppErrorView(
+                  message: failureMessage(t, state.failure),
+                  retry: () =>
+                      context.read<AppointmentsCubit>().load(widget.clinicId),
+                )
+              else if (shown.isEmpty)
+                history
+                    ? AppEmptyState(
+                        title: t.noHistory,
+                        icon: PhosphorIconsDuotone.clockCounterClockwise,
+                      )
+                    : Column(
+                        children: [
+                          AppEmptyState(
+                            title: t.noUpcoming,
+                            body: t.noUpcomingBody,
                           ),
-                          description: [
-                            localized(item.serviceName, locale),
-                            if (item.familyMemberId != null) ?item.patientName,
-                          ].where((v) => v.isNotEmpty).join('\n'),
-                          location: clinic == null
-                              ? null
-                              : [
-                                  localized(clinic!.name, locale),
-                                  localized(clinic!.address, locale),
-                                ].where((v) => v.isNotEmpty).join(', '),
-                          startsAt: item.startsAt,
-                          endsAt:
-                              item.endsAt ??
-                              item.startsAt.add(const Duration(minutes: 30)),
-                          timezone: timezone,
-                        ),
-                      ),
-                  ],
+                          const SizedBox(height: 16),
+                          AppButton(
+                            label: t.bookAppointment,
+                            icon: PhosphorIconsBold.calendarPlus,
+                            onPressed: () => context.push('/booking'),
+                          ),
+                        ],
+                      )
+              else
+                for (final (i, item) in shown.indexed)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: _AppointmentCard(
+                      appointment: item,
+                      highlight: !history && i == 0,
+                      timezone: widget.timezone,
+                      clinic: widget.clinic,
+                      tools: widget.tools,
+                      booking: widget.booking,
+                    ),
+                  ),
+              const SizedBox(height: 8),
+              AppCard(
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 4,
+                  ),
+                  leading: const AppIconTile(
+                    icon: PhosphorIconsDuotone.hourglassMedium,
+                    tone: AppTone.violet,
+                    size: 40,
+                  ),
+                  title: Text(t.waitlist),
+                  subtitle: Text(t.waitlistShort),
+                  trailing: const Icon(
+                    PhosphorIconsBold.caretRight,
+                    size: 16,
+                    color: AppColors.secondary,
+                  ),
+                  onTap: () => context.push('/waitlist'),
                 ),
               ),
+              const SizedBox(height: 12),
+              AppMeta(icon: PhosphorIconsBold.info, label: t.bookingDetails),
             ],
           ),
         );
       },
+    );
+  }
+}
+
+class _Tabs extends StatelessWidget {
+  const _Tabs({
+    required this.history,
+    required this.onChanged,
+    this.upcomingCount,
+    this.historyCount,
+  });
+  final bool history;
+  final int? upcomingCount, historyCount;
+  final ValueChanged<bool> onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!;
+    Widget tab(String label, int? count, bool value) {
+      final selected = history == value;
+      return Expanded(
+        child: Semantics(
+          selected: selected,
+          button: true,
+          child: GestureDetector(
+            onTap: () => onChanged(value),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              height: 42,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? Colors.white : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: AppColors.darkBlue.withValues(alpha: .08),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Text(
+                count == null ? label : '$label · $count',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? AppColors.text : AppColors.secondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.border.withValues(alpha: .6),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          tab(t.upcoming, upcomingCount, false),
+          tab(t.history, historyCount, true),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppointmentCard extends StatelessWidget {
+  const _AppointmentCard({
+    required this.appointment,
+    required this.highlight,
+    required this.timezone,
+    this.clinic,
+    this.tools,
+    this.booking,
+  });
+  final Appointment appointment;
+  final bool highlight;
+  final String timezone;
+  final Clinic? clinic;
+  final PatientToolsRepository? tools;
+  final BookingRepository? booking;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!,
+        locale = Localizations.localeOf(context).languageCode,
+        item = appointment,
+        zone = tz.getLocation(timezone),
+        time = tz.TZDateTime.from(item.startsAt, zone),
+        now = tz.TZDateTime.now(zone),
+        days = DateTime(
+          time.year,
+          time.month,
+          time.day,
+        ).difference(DateTime(now.year, now.month, now.day)).inDays;
+    final (statusLabel, statusTone) = switch (item.status) {
+      'pending' => (t.pending, AppTone.amber),
+      'confirmed' => (t.confirmed, AppTone.green),
+      'completed' => (t.completed, AppTone.blue),
+      'cancelled' => (t.cancelled, AppTone.rose),
+      'no_show' => (t.noShow, AppTone.slate),
+      _ => (t.unknownError, AppTone.slate),
+    };
+    final attendance = switch (item.attendanceStatus) {
+      'arrived' => t.arrived,
+      'waiting' => t.waiting,
+      'in_consultation' => t.inConsultation,
+      _ => null,
+    };
+    final active =
+        ['pending', 'confirmed'].contains(item.status) &&
+        item.startsAt.isAfter(DateTime.now());
+    final muted = !active && !highlight;
+    final relative = !active
+        ? null
+        : days == 0
+        ? t.today
+        : days == 1
+        ? t.tomorrow
+        : t.inDays(days);
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (highlight)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+              decoration: const BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(AppRadius.card),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    PhosphorIconsBold.bellRinging,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      t.nextAppointment,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  if (relative != null)
+                    Text(
+                      relative,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .9),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _DateBlock(time: time, locale: locale, muted: muted),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                DateFormat('HH:mm').format(time),
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      color: muted ? AppColors.secondary : null,
+                                    ),
+                              ),
+                              const Spacer(),
+                              AppBadge(label: statusLabel, tone: statusTone),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          if (item.doctorName.isNotEmpty)
+                            Text(
+                              localized(item.doctorName, locale),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          if (item.serviceName.isNotEmpty)
+                            Text(
+                              localized(item.serviceName, locale),
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          if (item.familyMemberId != null &&
+                              (item.patientName ?? '').isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            AppBadge(
+                              label: t.appointmentFor(item.patientName!),
+                              tone: AppTone.pink,
+                            ),
+                          ],
+                          if (attendance != null) ...[
+                            const SizedBox(height: 6),
+                            AppMeta(
+                              icon: PhosphorIconsBold.mapPinLine,
+                              label: attendance,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (active) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(top: 14, bottom: 8),
+                    child: Divider(),
+                  ),
+                  if (tools != null &&
+                      booking != null &&
+                      item.updatedAt != null &&
+                      item.doctorId != null &&
+                      item.serviceId != null &&
+                      item.attendanceStatus == 'scheduled')
+                    AppointmentActions(
+                      appointment: item,
+                      tools: tools!,
+                      booking: booking!,
+                      timezone: timezone,
+                    ),
+                  AddToCalendarButton(
+                    entry: CalendarEntry(
+                      title: t.calendarEventTitle(
+                        localized(item.doctorName, locale),
+                      ),
+                      description: [
+                        localized(item.serviceName, locale),
+                        if (item.familyMemberId != null) ?item.patientName,
+                      ].where((v) => v.isNotEmpty).join('\n'),
+                      location: clinic == null
+                          ? null
+                          : [
+                              localized(clinic!.name, locale),
+                              localized(clinic!.address, locale),
+                            ].where((v) => v.isNotEmpty).join(', '),
+                      startsAt: item.startsAt,
+                      endsAt:
+                          item.endsAt ??
+                          item.startsAt.add(const Duration(minutes: 30)),
+                      timezone: timezone,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DateBlock extends StatelessWidget {
+  const _DateBlock({
+    required this.time,
+    required this.locale,
+    required this.muted,
+  });
+  final DateTime time;
+  final String locale;
+  final bool muted;
+  @override
+  Widget build(BuildContext context) {
+    final tone = muted ? AppTone.slate : AppTone.blue;
+    return Container(
+      width: 64,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: tone.background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        children: [
+          Text(
+            DateFormat('EE', locale).format(time).toUpperCase(),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: tone.foreground,
+            ),
+          ),
+          Text(
+            '${time.day}',
+            style: TextStyle(
+              fontSize: 24,
+              height: 1.15,
+              fontWeight: FontWeight.w800,
+              color: muted ? AppColors.secondary : AppColors.text,
+            ),
+          ),
+          Text(
+            DateFormat('MMM', locale).format(time).replaceAll('.', ''),
+            style: const TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.secondary,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

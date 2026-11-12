@@ -21,6 +21,7 @@ String? guardRoute({
         '/waitlist',
         '/family',
         '/documents',
+        '/profile/edit',
       ].contains(path) &&
       !auth.signedIn) {
     return '/login?from=${path.substring(1)}';

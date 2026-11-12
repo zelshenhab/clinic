@@ -1405,6 +1405,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the document. Try again.'**
   String get documentUnavailable;
+
+  /// No description provided for @demoPhoneHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Local test account: +1 2025550123 · code 123456. No SMS is sent.'**
+  String get demoPhoneHelp;
+
+  /// No description provided for @dateOfBirth.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get dateOfBirth;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit my details'**
+  String get editProfile;
+
+  /// No description provided for @saveAndAddFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and add a family member'**
+  String get saveAndAddFamily;
+
+  /// No description provided for @registrationFamilyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'You can add relatives after saving your details and book appointments for them.'**
+  String get registrationFamilyHelp;
+
+  /// No description provided for @heroTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a doctor online'**
+  String get heroTitle;
+
+  /// No description provided for @heroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a specialist and a convenient time — no calls and no queues.'**
+  String get heroBody;
+
+  /// No description provided for @chooseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date'**
+  String get chooseDate;
+
+  /// No description provided for @chooseTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get chooseTime;
+
+  /// No description provided for @morning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get morning;
+
+  /// No description provided for @afternoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Afternoon'**
+  String get afternoon;
+
+  /// No description provided for @evening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get evening;
+
+  /// No description provided for @otherDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Other date'**
+  String get otherDate;
+
+  /// No description provided for @yourChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Your choice'**
+  String get yourChoice;
+
+  /// No description provided for @appointmentDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment details'**
+  String get appointmentDetails;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @doctorNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor not selected'**
+  String get doctorNotSelected;
+
+  /// No description provided for @serviceNotSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Service not selected'**
+  String get serviceNotSelected;
+
+  /// No description provided for @doctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get doctor;
+
+  /// No description provided for @service.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get service;
+
+  /// No description provided for @clinic.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic'**
+  String get clinic;
+
+  /// No description provided for @familyEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add children, parents or a spouse to book appointments and keep their medical documents in one account.'**
+  String get familyEmptyBody;
+
+  /// No description provided for @yearsOld.
+  ///
+  /// In en, this message translates to:
+  /// **'{years, plural, =1{1 year old} other{{years} years old}}'**
+  String yearsOld(int years);
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @appearanceAndLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get appearanceAndLanguage;
+
+  /// No description provided for @currentClinic.
+  ///
+  /// In en, this message translates to:
+  /// **'Current clinic'**
+  String get currentClinic;
+
+  /// No description provided for @aboutApp.
+  ///
+  /// In en, this message translates to:
+  /// **'About the app'**
+  String get aboutApp;
+
+  /// No description provided for @aboutAppBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Online booking, medical documents and family profile for clinic patients.'**
+  String get aboutAppBody;
+
+  /// No description provided for @settingsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get settingsSaved;
+
+  /// No description provided for @upcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get upcoming;
+
+  /// No description provided for @history.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get history;
+
+  /// No description provided for @noUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming appointments'**
+  String get noUpcoming;
+
+  /// No description provided for @noUpcomingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a doctor online — it takes less than a minute.'**
+  String get noUpcomingBody;
+
+  /// No description provided for @noHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Past and cancelled appointments will appear here'**
+  String get noHistory;
+
+  /// No description provided for @nextAppointment.
+  ///
+  /// In en, this message translates to:
+  /// **'Next appointment'**
+  String get nextAppointment;
+
+  /// No description provided for @today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get today;
+
+  /// No description provided for @tomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get tomorrow;
+
+  /// No description provided for @inDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{In 1 day} other{In {days} days}}'**
+  String inDays(int days);
+
+  /// No description provided for @waitlistShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Waitlist requests and offers'**
+  String get waitlistShort;
+
+  /// No description provided for @newNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get newNotifications;
+
+  /// No description provided for @earlierNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Earlier'**
+  String get earlierNotifications;
+
+  /// No description provided for @noNotificationsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmations, reminders and new documents will appear here.'**
+  String get noNotificationsBody;
+
+  /// No description provided for @open.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get open;
+
+  /// No description provided for @documentsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor\'s reports, test results and imaging from the clinic, for you and your family.'**
+  String get documentsIntro;
+
+  /// No description provided for @esiaLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Gosuslugi'**
+  String get esiaLogin;
+
+  /// No description provided for @soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get soon;
+
+  /// No description provided for @or.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get or;
+
+  /// No description provided for @esiaSoonTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Gosuslugi'**
+  String get esiaSoonTitle;
+
+  /// No description provided for @esiaSoonBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon you will be able to sign in with your Gosuslugi (ESIA) account — no SMS code and with verified personal details. For now, please sign in with your phone number.'**
+  String get esiaSoonBody;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotIt;
 }
 
 class _AppLocalizationsDelegate

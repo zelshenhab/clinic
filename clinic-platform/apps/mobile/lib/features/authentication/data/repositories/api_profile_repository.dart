@@ -12,6 +12,9 @@ class ApiProfileRepository implements ProfileRepository {
         id: data['id'] as String,
         fullName: data['full_name'] as String,
         email: data['email'] as String?,
+        dateOfBirth: data['date_of_birth'] == null
+            ? null
+            : DateTime.parse(data['date_of_birth'] as String),
       );
     } catch (_) {
       throw const AppException(FailureKind.invalidResponse);
@@ -28,12 +31,16 @@ class ApiProfileRepository implements ProfileRepository {
   Future<PatientProfile> save(
     String name,
     String? email,
-    String language,
-  ) async => parse(
+    String language, {
+    DateTime? dateOfBirth,
+  }) async => parse(
     await api.patch('/me/profile', {
       'full_name': name,
       'email': email,
       'language': language,
+      'date_of_birth': dateOfBirth == null
+          ? null
+          : '${dateOfBirth.year.toString().padLeft(4, '0')}-${dateOfBirth.month.toString().padLeft(2, '0')}-${dateOfBirth.day.toString().padLeft(2, '0')}',
     }),
   );
 }

@@ -5,6 +5,8 @@ import '../../../../core/localization/catalog_format.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/catalog_image.dart';
 import '../../domain/entities/promotion.dart';
+import '../../../../core/widgets/app_components.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class PromotionBanner extends StatelessWidget {
   const PromotionBanner({super.key, required this.promotion});
@@ -16,11 +18,14 @@ class PromotionBanner extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.lightBlue, Color(0xFFD8EBFB)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEAF1FE), Color(0xFFE3F6F3)],
         ),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: Colors.white),
       ),
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -28,9 +33,19 @@ class PromotionBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  localized(promotion.title, locale),
-                  style: Theme.of(context).textTheme.titleLarge,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const AppBadge(
+                      label: '%',
+                      tone: AppTone(Colors.white, AppColors.blue),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      localized(promotion.title, locale),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(width: 12),
@@ -38,20 +53,25 @@ class PromotionBanner extends StatelessWidget {
                 url: promotion.imageUrl,
                 asset: 'assets/images/banner.svg',
                 label: t.promotionalIllustration,
-                height: 64,
-                width: 64,
+                height: 72,
+                width: 72,
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Text(localized(promotion.description, locale)),
+          const SizedBox(height: 10),
+          Text(
+            localized(promotion.description, locale),
+            style: const TextStyle(color: AppColors.text, height: 1.45),
+          ),
           if (promotion.action != null) ...[
-            const SizedBox(height: 16),
-            FilledButton(
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
               onPressed: () => promotion.action == 'doctors'
                   ? context.go('/doctors')
                   : context.push('/${promotion.action}'),
-              child: Text(t.moreDetails),
+              icon: const Icon(PhosphorIconsBold.arrowRight, size: 16),
+              label: Text(t.moreDetails),
             ),
           ],
         ],
@@ -80,7 +100,7 @@ class _PromotionCarouselState extends State<PromotionCarousel> {
   Widget build(BuildContext context) => Column(
     children: [
       SizedBox(
-        height: 300 * MediaQuery.textScalerOf(context).scale(1),
+        height: 280 * MediaQuery.textScalerOf(context).scale(1),
         child: PageView.builder(
           controller: controller,
           itemCount: widget.promotions.length,

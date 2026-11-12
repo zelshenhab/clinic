@@ -18,6 +18,10 @@ import '../../../../core/utils/calendar_export.dart';
 import '../../../../core/widgets/add_to_calendar_button.dart';
 import '../../../family/domain/entities/family_member.dart';
 import '../../../family/domain/repositories/family_repository.dart';
+import '../../domain/repositories/booking_repository.dart';
+import '../../../../core/theme/app_theme.dart';
+import '../../../../core/widgets/schedule_pickers.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class BookingSlots extends StatefulWidget {
   const BookingSlots({
@@ -110,6 +114,128 @@ class _BookingSlotsState extends State<BookingSlots>
     super.dispose();
   }
 
+  String get _dayKey => DateFormat('yyyy-MM-dd').format(day);
+
+  void _selectDay(DateTime value) {
+    setState(() => day = value);
+    _configure();
+  }
+
+  void _toLogin() => context.go(
+    Uri(
+      path: '/login',
+      queryParameters: {
+        ...widget.query.parameters,
+        'from': 'booking',
+        'date': _dayKey,
+      },
+    ).toString(),
+  );
+
+  Future<void> _joinWaitlist() async {
+    setState(() {
+      joining = true;
+      waitFailure = null;
+    });
+    try {
+      final d = widget.data;
+      await widget.tools!.joinWaitlist(
+        d.clinic.id,
+        d.doctor!.id,
+        d.service!.id,
+        _dayKey,
+      );
+      if (mounted) setState(() => joinedDay = _dayKey);
+    } on AppException catch (e) {
+      if (mounted) setState(() => waitFailure = e.kind);
+    } finally {
+      if (mounted) setState(() => joining = false);
+    }
+  }
+
+  Future<void> _confirm(BookingFlowState state, tz.Location zone) async {
+    final t = AppLocalizations.of(context)!,
+        locale = Localizations.localeOf(context).languageCode,
+        flow = context.read<BookingFlowCubit>(),
+        d = widget.data;
+    final members = await _familyMembers();
+    if (!mounted) return;
+    String? patient;
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialog) => AlertDialog(
+          title: Text(t.confirmBooking),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SummaryLine(
+                  icon: PhosphorIconsDuotone.calendarCheck,
+                  tone: AppTone.blue,
+                  text: _capitalize(
+                    DateFormat(
+                      'EEEE, d MMMM · HH:mm',
+                      locale,
+                    ).format(tz.TZDateTime.from(state.selected!, zone)),
+                  ),
+                ),
+                if (d.doctor != null)
+                  _SummaryLine(
+                    icon: PhosphorIconsDuotone.stethoscope,
+                    tone: AppTone.teal,
+                    text: localized(d.doctor!.name, locale),
+                  ),
+                if (d.service != null)
+                  _SummaryLine(
+                    icon: PhosphorIconsDuotone.firstAidKit,
+                    tone: AppTone.amber,
+                    text:
+                        '${localized(d.service!.name, locale)} · ${rub(d.service!.price, locale)}',
+                  ),
+                if (members.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(t.bookingFor, style: Theme.of(ctx).textTheme.titleSmall),
+                  const SizedBox(height: 6),
+                  RadioGroup<String?>(
+                    groupValue: patient,
+                    onChanged: (v) => setDialog(() => patient = v),
+                    child: Column(
+                      children: [
+                        _PatientOption(value: null, label: t.myself),
+                        for (final m in members)
+                          _PatientOption(value: m.id, label: m.fullName),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(t.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(t.confirmBooking),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (approved == true && mounted) {
+      setState(
+        () => bookedFor = patient == null
+            ? null
+            : members.firstWhere((m) => m.id == patient).fullName,
+      );
+      await flow.book(familyMemberId: patient);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!,
@@ -120,295 +246,470 @@ class _BookingSlotsState extends State<BookingSlots>
         final flow = context.read<BookingFlowCubit>(),
             signedIn =
                 context.watch<AuthCubit>().state.status ==
-                AuthStatus.authenticated;
+                AuthStatus.authenticated,
+            now = tz.TZDateTime.now(zone),
+            today = DateTime(now.year, now.month, now.day),
+            days = [
+              for (var i = 0; i < 14; i++) today.add(Duration(days: i)),
+              if (day.difference(today).inDays >= 14) day,
+            ];
+        final groups = <(String, IconData), List<AvailableSlot>>{};
+        for (final slot in state.slots) {
+          final hour = tz.TZDateTime.from(slot.startsAt, zone).hour;
+          final key = hour < 12
+              ? (t.morning, PhosphorIconsBold.sunHorizon)
+              : hour < 17
+              ? (t.afternoon, PhosphorIconsBold.sun)
+              : (t.evening, PhosphorIconsBold.moon);
+          groups.putIfAbsent(key, () => []).add(slot);
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              t.availableTimes,
-              style: Theme.of(context).textTheme.titleLarge,
+            _StepTitle(
+              icon: PhosphorIconsDuotone.calendarDots,
+              title: t.chooseDate,
             ),
-            Text('${t.clinicTimezone}: ${widget.data.clinic.timezone}'),
             const SizedBox(height: 12),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: Text(DateFormat('d MMMM y', locale).format(day)),
-              onPressed: state.busy
-                  ? null
-                  : () async {
-                      final now = tz.TZDateTime.now(zone),
-                          today = DateTime(now.year, now.month, now.day);
-                      final chosen = await showDatePicker(
-                        context: context,
-                        initialDate: day.isBefore(today) ? today : day,
-                        firstDate: today,
-                        lastDate: today.add(const Duration(days: 180)),
-                      );
-                      if (chosen != null && mounted) {
-                        setState(() => day = chosen);
-                        _configure();
-                      }
-                    },
-            ),
-            if (state.loading) const LinearProgressIndicator(),
-            if (state.failure != null)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(
-                  failureMessage(t, state.failure),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
-            if (!state.loading && state.slots.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                child: Text(t.noAvailableTimes),
-              ),
-            if (!state.loading &&
-                state.failure == null &&
-                state.slots.isEmpty &&
-                widget.tools != null) ...[
-              Text(t.waitlistHelp),
-              OutlinedButton(
-                onPressed:
-                    joining || joinedDay == DateFormat('yyyy-MM-dd').format(day)
-                    ? null
-                    : () async {
-                        if (!signedIn) {
-                          context.go(
-                            Uri(
-                              path: '/login',
-                              queryParameters: {
-                                ...widget.query.parameters,
-                                'date': DateFormat('yyyy-MM-dd').format(day),
-                                'from': 'booking',
-                              },
-                            ).toString(),
-                          );
-                          return;
-                        }
-                        setState(() {
-                          joining = true;
-                          waitFailure = null;
-                        });
-                        try {
-                          final d = widget.data;
-                          await widget.tools!.joinWaitlist(
-                            d.clinic.id,
-                            d.doctor!.id,
-                            d.service!.id,
-                            DateFormat('yyyy-MM-dd').format(day),
-                          );
-                          if (mounted) {
-                            setState(
-                              () => joinedDay = DateFormat(
-                                'yyyy-MM-dd',
-                              ).format(day),
-                            );
-                          }
-                        } on AppException catch (e) {
-                          if (mounted) setState(() => waitFailure = e.kind);
-                        } finally {
-                          if (mounted) setState(() => joining = false);
-                        }
-                      },
-                child: Text(
-                  joinedDay == DateFormat('yyyy-MM-dd').format(day)
-                      ? t.waitlistJoined
-                      : t.joinWaitlist,
-                ),
-              ),
-              if (waitFailure != null) Text(failureMessage(t, waitFailure)),
-              if (signedIn)
-                TextButton(
-                  onPressed: () => context.push('/waitlist'),
-                  child: Text(t.waitlist),
-                ),
-            ],
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: state.slots
-                  .map(
-                    (slot) => ChoiceChip(
-                      label: Text(
-                        DateFormat(
-                          'HH:mm',
-                        ).format(tz.TZDateTime.from(slot.startsAt, zone)),
+            SizedBox(
+              height: MediaQuery.textScalerOf(context).scale(64) + 22,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                children: [
+                  for (final d in days)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: AppDayChip(
+                        day: d,
+                        locale: locale,
+                        selected: DateUtils.isSameDay(d, day),
+                        onTap: state.busy ? null : () => _selectDay(d),
                       ),
-                      selected: slot.startsAt == state.selected,
-                      onSelected: state.busy || state.loading
-                          ? null
-                          : (_) => flow.select(slot.startsAt),
                     ),
-                  )
-                  .toList(),
+                  AppCalendarChip(
+                    label: t.otherDate,
+                    onTap: state.busy
+                        ? null
+                        : () async {
+                            final chosen = await showDatePicker(
+                              context: context,
+                              initialDate: day.isBefore(today) ? today : day,
+                              firstDate: today,
+                              lastDate: today.add(const Duration(days: 180)),
+                            );
+                            if (chosen != null && mounted) _selectDay(chosen);
+                          },
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 16),
-            if (state.receipt != null)
+            const SizedBox(height: 24),
+            _StepTitle(icon: PhosphorIconsDuotone.clock, title: t.chooseTime),
+            const SizedBox(height: 4),
+            AppMeta(
+              icon: PhosphorIconsBold.globeHemisphereEast,
+              label: '${t.clinicTimezone}: ${widget.data.clinic.timezone}',
+            ),
+            const SizedBox(height: 12),
+            if (state.loading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: LinearProgressIndicator(),
+              ),
+            if (state.failure != null)
+              _Notice(
+                tone: AppTone.rose,
+                icon: PhosphorIconsDuotone.warningCircle,
+                text: failureMessage(t, state.failure),
+              ),
+            if (!state.loading && state.slots.isEmpty && state.receipt == null)
               AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.check_circle_outline, color: Colors.green),
-                    Text(t.bookingSuccess),
-                    Text('${t.bookingReference}: ${state.receipt!.id}'),
-                    Text(
-                      DateFormat('d MMMM y · HH:mm', locale).format(
-                        tz.TZDateTime.from(state.receipt!.startsAt, zone),
-                      ),
-                    ),
-                    if (bookedFor != null) Text(t.appointmentFor(bookedFor!)),
-                    Text(
-                      state.receipt!.status == 'pending'
-                          ? t.pending
-                          : t.confirmed,
-                    ),
-                    Text(
-                      NumberFormat.currency(
-                        locale: locale,
-                        symbol: '₽',
-                      ).format(state.receipt!.price),
-                    ),
-                    if (widget.data.doctor != null)
-                      AddToCalendarButton(
-                        entry: CalendarEntry(
-                          title: t.calendarEventTitle(
-                            localized(widget.data.doctor!.name, locale),
+                    Row(
+                      children: [
+                        const AppIconTile(
+                          icon: PhosphorIconsDuotone.calendarX,
+                          tone: AppTone.slate,
+                          size: 44,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            t.noAvailableTimes,
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
-                          description: [
-                            if (widget.data.service != null)
-                              localized(widget.data.service!.name, locale),
-                            ?bookedFor,
-                            '${t.bookingReference}: ${state.receipt!.id}',
-                          ].join('\n'),
-                          location: [
-                            localized(widget.data.clinic.name, locale),
-                            localized(widget.data.clinic.address, locale),
-                          ].where((v) => v.isNotEmpty).join(', '),
-                          startsAt: state.receipt!.startsAt,
-                          endsAt:
-                              state.receipt!.endsAt ??
-                              state.receipt!.startsAt.add(
-                                Duration(
-                                  minutes: widget.data.service?.duration ?? 30,
-                                ),
-                              ),
-                          timezone: widget.data.clinic.timezone,
+                        ),
+                      ],
+                    ),
+                    if (state.failure == null && widget.tools != null) ...[
+                      const SizedBox(height: 12),
+                      Text(t.waitlistHelp),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: Icon(
+                            joinedDay == _dayKey
+                                ? PhosphorIconsBold.checkCircle
+                                : PhosphorIconsBold.bellRinging,
+                            size: 18,
+                          ),
+                          onPressed: joining || joinedDay == _dayKey
+                              ? null
+                              : () => signedIn ? _joinWaitlist() : _toLogin(),
+                          label: Text(
+                            joinedDay == _dayKey
+                                ? t.waitlistJoined
+                                : t.joinWaitlist,
+                          ),
                         ),
                       ),
-                    TextButton(
-                      onPressed: () => context.go('/appointments'),
-                      child: Text(t.appointments),
+                      if (waitFailure != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(failureMessage(t, waitFailure)),
+                        ),
+                      if (signedIn)
+                        TextButton(
+                          onPressed: () => context.push('/waitlist'),
+                          child: Text(t.waitlist),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+            for (final group in groups.entries) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10, top: 4),
+                child: Row(
+                  children: [
+                    Icon(group.key.$2, size: 16, color: AppColors.secondary),
+                    const SizedBox(width: 6),
+                    Text(
+                      group.key.$1,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppColors.secondary,
+                      ),
                     ),
                   ],
                 ),
               ),
-            AppButton(
-              label: signedIn ? t.confirmBooking : t.signInToBook,
-              busy: state.busy,
-              onPressed:
-                  state.loading ||
-                      state.selected == null ||
-                      state.receipt != null
-                  ? null
-                  : () async {
-                      if (!signedIn) {
-                        context.go(
-                          Uri(
-                            path: '/login',
-                            queryParameters: {
-                              ...widget.query.parameters,
-                              'from': 'booking',
-                              'date': DateFormat('yyyy-MM-dd').format(day),
-                            },
-                          ).toString(),
-                        );
-                        return;
-                      }
-                      final members = await _familyMembers();
-                      if (!context.mounted) return;
-                      String? patient;
-                      final approved = await showDialog<bool>(
-                        context: context,
-                        builder: (ctx) => StatefulBuilder(
-                          builder: (ctx, setDialog) => AlertDialog(
-                            title: Text(t.confirmBooking),
-                            content: SingleChildScrollView(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    DateFormat(
-                                      'd MMMM y · HH:mm',
-                                      locale,
-                                    ).format(
-                                      tz.TZDateTime.from(state.selected!, zone),
-                                    ),
-                                  ),
-                                  if (members.isNotEmpty) ...[
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      t.bookingFor,
-                                      style: Theme.of(ctx).textTheme.titleSmall,
-                                    ),
-                                    RadioGroup<String?>(
-                                      groupValue: patient,
-                                      onChanged: (v) =>
-                                          setDialog(() => patient = v),
-                                      child: Column(
-                                        children: [
-                                          RadioListTile<String?>(
-                                            contentPadding: EdgeInsets.zero,
-                                            value: null,
-                                            title: Text(t.myself),
-                                          ),
-                                          for (final m in members)
-                                            RadioListTile<String?>(
-                                              contentPadding: EdgeInsets.zero,
-                                              value: m.id,
-                                              title: Text(m.fullName),
-                                            ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.pop(ctx, false),
-                                child: Text(t.cancel),
-                              ),
-                              FilledButton(
-                                onPressed: () => Navigator.pop(ctx, true),
-                                child: Text(t.confirmBooking),
-                              ),
-                            ],
+              LayoutBuilder(
+                builder: (context, size) {
+                  final columns = size.maxWidth >= 360 ? 4 : 3,
+                      width = (size.maxWidth - 8 * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final slot in group.value)
+                        SizedBox(
+                          width: width,
+                          child: AppSlotChip(
+                            label: DateFormat(
+                              'HH:mm',
+                            ).format(tz.TZDateTime.from(slot.startsAt, zone)),
+                            selected: slot.startsAt == state.selected,
+                            onTap: state.busy || state.loading
+                                ? null
+                                : () => flow.select(slot.startsAt),
                           ),
                         ),
-                      );
-                      if (approved == true && mounted) {
-                        setState(
-                          () => bookedFor = patient == null
-                              ? null
-                              : members
-                                    .firstWhere((m) => m.id == patient)
-                                    .fullName,
-                        );
-                        await flow.book(familyMemberId: patient);
-                      }
-                    },
-            ),
-            TextButton(
-              onPressed: state.busy ? null : () => flow.refresh(),
-              child: Text(t.refreshAvailability),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (state.receipt != null)
+              _Receipt(
+                state: state,
+                zone: zone,
+                data: widget.data,
+                bookedFor: bookedFor,
+              ),
+            if (state.selected != null && state.receipt == null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _Notice(
+                  tone: AppTone.blue,
+                  icon: PhosphorIconsDuotone.calendarCheck,
+                  title: t.yourChoice,
+                  text: _capitalize(
+                    DateFormat(
+                      'EEEE, d MMMM · HH:mm',
+                      locale,
+                    ).format(tz.TZDateTime.from(state.selected!, zone)),
+                  ),
+                ),
+              ),
+            if (state.receipt == null)
+              AppButton(
+                label: signedIn ? t.confirmBooking : t.signInToBook,
+                busy: state.busy,
+                onPressed: state.loading || state.selected == null
+                    ? null
+                    : () => signedIn ? _confirm(state, zone) : _toLogin(),
+              ),
+            Center(
+              child: TextButton.icon(
+                onPressed: state.busy ? null : () => flow.refresh(),
+                icon: const Icon(PhosphorIconsBold.arrowClockwise, size: 16),
+                label: Text(t.refreshAvailability),
+              ),
             ),
           ],
         );
       },
+    );
+  }
+}
+
+String _capitalize(String value) =>
+    value.isEmpty ? value : value[0].toUpperCase() + value.substring(1);
+
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.icon, required this.title});
+  final IconData icon;
+  final String title;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      AppIconTile(icon: icon, size: 34),
+      const SizedBox(width: 10),
+      Expanded(
+        child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+      ),
+    ],
+  );
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({
+    required this.tone,
+    required this.icon,
+    required this.text,
+    this.title,
+  });
+  final AppTone tone;
+  final IconData icon;
+  final String text;
+  final String? title;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    margin: const EdgeInsets.only(bottom: 12),
+    decoration: BoxDecoration(
+      color: tone.background,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        PhosphorIcon(icon, color: tone.foreground, size: 24),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title != null)
+                Text(
+                  title!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: tone.foreground,
+                  ),
+                ),
+              Text(
+                text,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+class _SummaryLine extends StatelessWidget {
+  const _SummaryLine({
+    required this.icon,
+    required this.tone,
+    required this.text,
+  });
+  final IconData icon;
+  final AppTone tone;
+  final String text;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Row(
+      children: [
+        AppIconTile(icon: icon, tone: tone, size: 36),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+        ),
+      ],
+    ),
+  );
+}
+
+class _PatientOption extends StatelessWidget {
+  const _PatientOption({required this.value, required this.label});
+  final String? value;
+  final String label;
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 6),
+    decoration: BoxDecoration(
+      border: Border.all(color: AppColors.border),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: RadioListTile<String?>(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      value: value,
+      title: Text(label),
+    ),
+  );
+}
+
+class _Receipt extends StatelessWidget {
+  const _Receipt({
+    required this.state,
+    required this.zone,
+    required this.data,
+    this.bookedFor,
+  });
+  final BookingFlowState state;
+  final tz.Location zone;
+  final BookingContext data;
+  final String? bookedFor;
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!,
+        locale = Localizations.localeOf(context).languageCode,
+        receipt = state.receipt!;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const AppIconTile(
+                  icon: PhosphorIconsDuotone.checkCircle,
+                  tone: AppTone.green,
+                  size: 52,
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.bookingSuccess,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      AppBadge(
+                        label: receipt.status == 'pending'
+                            ? t.pending
+                            : t.confirmed,
+                        tone: receipt.status == 'pending'
+                            ? AppTone.amber
+                            : AppTone.green,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Divider(),
+            ),
+            _SummaryLine(
+              icon: PhosphorIconsDuotone.calendarCheck,
+              tone: AppTone.blue,
+              text: _capitalize(
+                DateFormat(
+                  'EEEE, d MMMM y · HH:mm',
+                  locale,
+                ).format(tz.TZDateTime.from(receipt.startsAt, zone)),
+              ),
+            ),
+            if (data.doctor != null)
+              _SummaryLine(
+                icon: PhosphorIconsDuotone.stethoscope,
+                tone: AppTone.teal,
+                text: localized(data.doctor!.name, locale),
+              ),
+            if (bookedFor != null)
+              _SummaryLine(
+                icon: PhosphorIconsDuotone.usersThree,
+                tone: AppTone.pink,
+                text: t.appointmentFor(bookedFor!),
+              ),
+            _SummaryLine(
+              icon: PhosphorIconsDuotone.wallet,
+              tone: AppTone.amber,
+              text: NumberFormat.currency(
+                locale: locale,
+                symbol: '₽',
+              ).format(receipt.price),
+            ),
+            Text(
+              '${t.bookingReference}: ${receipt.id}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            if (data.doctor != null)
+              AddToCalendarButton(
+                entry: CalendarEntry(
+                  title: t.calendarEventTitle(
+                    localized(data.doctor!.name, locale),
+                  ),
+                  description: [
+                    if (data.service != null)
+                      localized(data.service!.name, locale),
+                    ?bookedFor,
+                    '${t.bookingReference}: ${receipt.id}',
+                  ].join('\n'),
+                  location: [
+                    localized(data.clinic.name, locale),
+                    localized(data.clinic.address, locale),
+                  ].where((v) => v.isNotEmpty).join(', '),
+                  startsAt: receipt.startsAt,
+                  endsAt:
+                      receipt.endsAt ??
+                      receipt.startsAt.add(
+                        Duration(minutes: data.service?.duration ?? 30),
+                      ),
+                  timezone: data.clinic.timezone,
+                ),
+              ),
+            const SizedBox(height: 4),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => context.go('/appointments'),
+                child: Text(t.appointments),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

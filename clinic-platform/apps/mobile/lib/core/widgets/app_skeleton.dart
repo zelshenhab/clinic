@@ -29,20 +29,60 @@ class _AppSkeletonState extends State<AppSkeleton>
         opacity: MediaQuery.disableAnimationsOf(context)
             ? 1
             : .45 + controller.value * .4,
-        child: Column(
-          children: List.generate(
-            3,
-            (i) => Container(
-              height: i == 0 ? 150 : 70,
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
-          ),
-        ),
+        child: Column(children: List.generate(3, (i) => const _SkeletonCard())),
       ),
     ),
   );
+}
+
+class _SkeletonCard extends StatelessWidget {
+  const _SkeletonCard();
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double width, double height) => Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.border,
+        borderRadius: BorderRadius.circular(8),
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(color: AppColors.border.withValues(alpha: .7)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              color: AppColors.border,
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, size) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  bar(size.maxWidth * .7, 14),
+                  const SizedBox(height: 10),
+                  bar(size.maxWidth * .45, 10),
+                  const SizedBox(height: 16),
+                  bar(size.maxWidth, 36),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

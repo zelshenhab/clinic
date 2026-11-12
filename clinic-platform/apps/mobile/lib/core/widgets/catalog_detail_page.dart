@@ -55,7 +55,7 @@ class _CatalogDetailPageState<T, C extends ScopedResourceCubit<T>>
           onRefresh: () => widget.load(context.read<C>(), locale ?? 'ru'),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
             children: [
               if (state.clinicId != widget.clinicId ||
                   state.status == CatalogStatus.initial ||

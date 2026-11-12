@@ -7,6 +7,8 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/failure_message.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../bloc/auth_cubit.dart';
+import '../widgets/auth_widgets.dart';
+import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class OtpPage extends StatefulWidget {
   const OtpPage({super.key});
@@ -38,40 +40,89 @@ class _OtpPageState extends State<OtpPage> {
     final t = AppLocalizations.of(context)!;
     final auth = context.read<AuthCubit>();
     return AppScaffold(
-      title: t.otpTitle,
+      title: '',
       child: BlocBuilder<AuthCubit, AuthState>(
         builder: (context, state) => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
+            const SizedBox(height: 8),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: AppIconTile(
+                icon: PhosphorIconsDuotone.chatCircleDots,
+                size: 72,
+              ),
+            ),
             const SizedBox(height: 24),
-            const Icon(Icons.sms_outlined, size: 64, color: AppColors.blue),
-            const SizedBox(height: 28),
-            Text(t.otpTitle, style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 12),
+            Text(t.otpTitle, style: Theme.of(context).textTheme.headlineMedium),
+            const SizedBox(height: 8),
             Text(t.otpSubtitle),
-            Text(state.phone, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 32),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                const Icon(
+                  PhosphorIconsBold.phone,
+                  size: 16,
+                  color: AppColors.secondary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    state.phone,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => context.go('/login'),
+                  child: Text(t.changePhone),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             Form(
               key: form,
-              child: AppTextField(
+              child: TextFormField(
                 controller: code,
-                label: t.otpCode,
                 keyboardType: TextInputType.number,
                 maxLength: 6,
+                autofocus: true,
+                textAlign: TextAlign.center,
                 autofillHints: const [AutofillHints.oneTimeCode],
+                style: const TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 12,
+                  color: AppColors.text,
+                ),
+                decoration: InputDecoration(
+                  counterText: '',
+                  hintText: '••••••',
+                  hintStyle: const TextStyle(
+                    fontSize: 28,
+                    letterSpacing: 12,
+                    color: AppColors.border,
+                  ),
+                  semanticCounterText: t.otpCode,
+                  contentPadding: const EdgeInsets.symmetric(vertical: 20),
+                ),
                 validator: (value) =>
                     RegExp(r'^[0-9]{6}$').hasMatch(value ?? '')
                     ? null
                     : t.otpInvalidInput,
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
             if (state.failure != null) ...[
-              Text(failureMessage(t, state.failure)),
+              AuthNotice(
+                icon: PhosphorIconsDuotone.warningCircle,
+                tone: AppTone.rose,
+                text: failureMessage(t, state.failure),
+              ),
               const SizedBox(height: 16),
             ],
             AppButton(
               label: t.verify,
+              icon: PhosphorIconsBold.shieldCheck,
               busy: state.status == AuthStatus.verifying,
               onPressed: state.status == AuthStatus.sending
                   ? null
@@ -79,23 +130,27 @@ class _OtpPageState extends State<OtpPage> {
                       if (form.currentState!.validate()) auth.verify(code.text);
                     },
             ),
-            const SizedBox(height: 16),
-            TextButton(
-              onPressed:
-                  auth.resendSeconds == 0 &&
-                      state.status != AuthStatus.sending &&
-                      state.status != AuthStatus.verifying
-                  ? () => auth.send(state.phone)
-                  : null,
-              child: Text(
-                auth.resendSeconds > 0
-                    ? '${t.resendIn} ${auth.resendSeconds} ${t.seconds}'
-                    : t.resend,
+            const SizedBox(height: 12),
+            Center(
+              child: TextButton.icon(
+                onPressed:
+                    auth.resendSeconds == 0 &&
+                        state.status != AuthStatus.sending &&
+                        state.status != AuthStatus.verifying
+                    ? () => auth.send(state.phone)
+                    : null,
+                icon: Icon(
+                  auth.resendSeconds > 0
+                      ? PhosphorIconsBold.timer
+                      : PhosphorIconsBold.arrowClockwise,
+                  size: 18,
+                ),
+                label: Text(
+                  auth.resendSeconds > 0
+                      ? '${t.resendIn} ${auth.resendSeconds} ${t.seconds}'
+                      : t.resend,
+                ),
               ),
-            ),
-            TextButton(
-              onPressed: () => context.go('/login'),
-              child: Text(t.changePhone),
             ),
           ],
         ),

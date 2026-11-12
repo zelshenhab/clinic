@@ -6,8 +6,9 @@ class ClinicNotification {
     this.readAt,
     this.kind = "general",
     this.context = const {},
+    this.createdAt,
   });
-  final DateTime? readAt;
+  final DateTime? readAt, createdAt;
   final String kind;
   final Map<String, dynamic> context;
   final String id;

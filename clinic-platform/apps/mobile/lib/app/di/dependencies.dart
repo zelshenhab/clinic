@@ -80,7 +80,13 @@ Future<GetIt> configureDependencies(AppConfig config) async {
   );
   di.registerSingleton<ClinicScope>(ClinicScope());
   di.registerSingleton<AuthRepository>(
-    SupabaseAuthRepository(client, smsEnabled: config.smsEnabled),
+    SupabaseAuthRepository(
+      client,
+      smsEnabled: config.smsEnabled,
+      developmentApi: config.developmentPhoneLogin
+          ? ApiClient(config.apiUrl)
+          : null,
+    ),
   );
   di.registerSingleton<ApiClient>(
     ApiClient(config.apiUrl, auth: di<AuthRepository>()),

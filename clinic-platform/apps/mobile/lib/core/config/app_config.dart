@@ -6,9 +6,11 @@ class AppConfig {
     this.supabaseUrl = '',
     this.anonKey = '',
     this.smsEnabled = false,
+    this.devPhoneLogin = false,
   });
   final String apiUrl, supabaseUrl, anonKey;
-  final bool smsEnabled;
+  final bool smsEnabled, devPhoneLogin;
+  bool get developmentPhoneLogin => !kReleaseMode && devPhoneLogin;
   bool get authConfigured => supabaseUrl.isNotEmpty && anonKey.isNotEmpty;
   bool get developmentBrowsing =>
       !kReleaseMode && (!smsEnabled || !authConfigured);
@@ -20,5 +22,6 @@ class AppConfig {
     supabaseUrl: String.fromEnvironment('SUPABASE_URL'),
     anonKey: String.fromEnvironment('SUPABASE_ANON_KEY'),
     smsEnabled: bool.fromEnvironment('SMS_ENABLED'),
+    devPhoneLogin: bool.fromEnvironment('DEV_PHONE_LOGIN'),
   );
 }

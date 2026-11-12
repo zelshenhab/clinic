@@ -14,7 +14,8 @@ class AuthActions {
   Future<PatientProfile> complete(
     String name,
     String? email,
-    String language,
-  ) => profiles.save(name, email, language);
+    String language, {
+    DateTime? dateOfBirth,
+  }) => profiles.save(name, email, language, dateOfBirth: dateOfBirth);
   Future<void> logout() => auth.logout();
 }

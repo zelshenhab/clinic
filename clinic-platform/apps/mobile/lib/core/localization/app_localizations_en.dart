@@ -707,4 +707,179 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentUnavailable => 'Could not open the document. Try again.';
+
+  @override
+  String get demoPhoneHelp =>
+      'Local test account: +1 2025550123 · code 123456. No SMS is sent.';
+
+  @override
+  String get dateOfBirth => 'Date of birth';
+
+  @override
+  String get editProfile => 'Edit my details';
+
+  @override
+  String get saveAndAddFamily => 'Save and add a family member';
+
+  @override
+  String get registrationFamilyHelp =>
+      'You can add relatives after saving your details and book appointments for them.';
+
+  @override
+  String get heroTitle => 'Book a doctor online';
+
+  @override
+  String get heroBody =>
+      'Choose a specialist and a convenient time — no calls and no queues.';
+
+  @override
+  String get chooseDate => 'Choose a date';
+
+  @override
+  String get chooseTime => 'Choose a time';
+
+  @override
+  String get morning => 'Morning';
+
+  @override
+  String get afternoon => 'Afternoon';
+
+  @override
+  String get evening => 'Evening';
+
+  @override
+  String get otherDate => 'Other date';
+
+  @override
+  String get yourChoice => 'Your choice';
+
+  @override
+  String get appointmentDetails => 'Appointment details';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get doctorNotSelected => 'Doctor not selected';
+
+  @override
+  String get serviceNotSelected => 'Service not selected';
+
+  @override
+  String get doctor => 'Doctor';
+
+  @override
+  String get service => 'Service';
+
+  @override
+  String get clinic => 'Clinic';
+
+  @override
+  String get familyEmptyBody =>
+      'Add children, parents or a spouse to book appointments and keep their medical documents in one account.';
+
+  @override
+  String yearsOld(int years) {
+    String _temp0 = intl.Intl.pluralLogic(
+      years,
+      locale: localeName,
+      other: '$years years old',
+      one: '1 year old',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get appearanceAndLanguage => 'Language';
+
+  @override
+  String get currentClinic => 'Current clinic';
+
+  @override
+  String get aboutApp => 'About the app';
+
+  @override
+  String get aboutAppBody =>
+      'Online booking, medical documents and family profile for clinic patients.';
+
+  @override
+  String get settingsSaved => 'Saved';
+
+  @override
+  String get upcoming => 'Upcoming';
+
+  @override
+  String get history => 'History';
+
+  @override
+  String get noUpcoming => 'No upcoming appointments';
+
+  @override
+  String get noUpcomingBody =>
+      'Book a doctor online — it takes less than a minute.';
+
+  @override
+  String get noHistory => 'Past and cancelled appointments will appear here';
+
+  @override
+  String get nextAppointment => 'Next appointment';
+
+  @override
+  String get today => 'Today';
+
+  @override
+  String get tomorrow => 'Tomorrow';
+
+  @override
+  String inDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'In $days days',
+      one: 'In 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitlistShort => 'Waitlist requests and offers';
+
+  @override
+  String get newNotifications => 'New';
+
+  @override
+  String get earlierNotifications => 'Earlier';
+
+  @override
+  String get noNotificationsBody =>
+      'Booking confirmations, reminders and new documents will appear here.';
+
+  @override
+  String get open => 'Open';
+
+  @override
+  String get documentsIntro =>
+      'Doctor\'s reports, test results and imaging from the clinic, for you and your family.';
+
+  @override
+  String get esiaLogin => 'Sign in with Gosuslugi';
+
+  @override
+  String get soon => 'Soon';
+
+  @override
+  String get or => 'or';
+
+  @override
+  String get esiaSoonTitle => 'Sign in with Gosuslugi';
+
+  @override
+  String get esiaSoonBody =>
+      'Soon you will be able to sign in with your Gosuslugi (ESIA) account — no SMS code and with verified personal details. For now, please sign in with your phone number.';
+
+  @override
+  String get gotIt => 'Got it';
 }

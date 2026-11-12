@@ -3,6 +3,7 @@ export const envSchema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
     .default("development"),
+  DEV_PHONE_LOGIN: z.enum(["true", "false"]).optional(),
   DASHBOARD_URL: z.url().optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   CORS_ORIGINS: z.string().min(1),

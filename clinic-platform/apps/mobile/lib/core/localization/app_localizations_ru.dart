@@ -707,4 +707,183 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get documentUnavailable =>
       'Не удалось открыть документ. Попробуйте снова.';
+
+  @override
+  String get demoPhoneHelp =>
+      'Локальный тест: +1 2025550123 · код 123456. SMS не отправляется.';
+
+  @override
+  String get dateOfBirth => 'Дата рождения';
+
+  @override
+  String get editProfile => 'Изменить мои данные';
+
+  @override
+  String get saveAndAddFamily => 'Сохранить и добавить родственника';
+
+  @override
+  String get registrationFamilyHelp =>
+      'После сохранения данных можно добавить родственников и записывать их на приём.';
+
+  @override
+  String get heroTitle => 'Запишитесь к врачу онлайн';
+
+  @override
+  String get heroBody =>
+      'Выберите специалиста и удобное время — без звонков и очередей.';
+
+  @override
+  String get chooseDate => 'Выберите дату';
+
+  @override
+  String get chooseTime => 'Выберите время';
+
+  @override
+  String get morning => 'Утро';
+
+  @override
+  String get afternoon => 'День';
+
+  @override
+  String get evening => 'Вечер';
+
+  @override
+  String get otherDate => 'Другая дата';
+
+  @override
+  String get yourChoice => 'Ваш выбор';
+
+  @override
+  String get appointmentDetails => 'Детали записи';
+
+  @override
+  String get change => 'Изменить';
+
+  @override
+  String get doctorNotSelected => 'Врач не выбран';
+
+  @override
+  String get serviceNotSelected => 'Услуга не выбрана';
+
+  @override
+  String get doctor => 'Врач';
+
+  @override
+  String get service => 'Услуга';
+
+  @override
+  String get clinic => 'Клиника';
+
+  @override
+  String get familyEmptyBody =>
+      'Добавьте детей, родителей или супруга, чтобы записывать их на приём и хранить их медицинские документы в одном аккаунте.';
+
+  @override
+  String yearsOld(int years) {
+    String _temp0 = intl.Intl.pluralLogic(
+      years,
+      locale: localeName,
+      other: '$years года',
+      many: '$years лет',
+      few: '$years года',
+      one: '1 год',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get edit => 'Изменить';
+
+  @override
+  String get appearanceAndLanguage => 'Язык приложения';
+
+  @override
+  String get currentClinic => 'Текущая клиника';
+
+  @override
+  String get aboutApp => 'О приложении';
+
+  @override
+  String get aboutAppBody =>
+      'Онлайн-запись, медицинские документы и семейный профиль для пациентов клиники.';
+
+  @override
+  String get settingsSaved => 'Сохранено';
+
+  @override
+  String get upcoming => 'Предстоящие';
+
+  @override
+  String get history => 'История';
+
+  @override
+  String get noUpcoming => 'Нет предстоящих записей';
+
+  @override
+  String get noUpcomingBody =>
+      'Запишитесь к врачу онлайн — это займёт меньше минуты.';
+
+  @override
+  String get noHistory => 'Здесь появятся прошедшие и отменённые записи';
+
+  @override
+  String get nextAppointment => 'Ближайшая запись';
+
+  @override
+  String get today => 'Сегодня';
+
+  @override
+  String get tomorrow => 'Завтра';
+
+  @override
+  String inDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Через $days дня',
+      many: 'Через $days дней',
+      few: 'Через $days дня',
+      one: 'Через $days день',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get waitlistShort => 'Заявки и предложения свободного времени';
+
+  @override
+  String get newNotifications => 'Новые';
+
+  @override
+  String get earlierNotifications => 'Ранее';
+
+  @override
+  String get noNotificationsBody =>
+      'Здесь появятся подтверждения записей, напоминания и новые документы.';
+
+  @override
+  String get open => 'Открыть';
+
+  @override
+  String get documentsIntro =>
+      'Заключения врачей, результаты анализов и исследований из клиники — для вас и вашей семьи.';
+
+  @override
+  String get esiaLogin => 'Войти через Госуслуги';
+
+  @override
+  String get soon => 'Скоро';
+
+  @override
+  String get or => 'или';
+
+  @override
+  String get esiaSoonTitle => 'Вход через Госуслуги';
+
+  @override
+  String get esiaSoonBody =>
+      'Скоро вы сможете входить через учётную запись Госуслуг (ЕСИА) — без SMS-кода и с подтверждёнными данными. Пока используйте вход по номеру телефона.';
+
+  @override
+  String get gotIt => 'Понятно';
 }

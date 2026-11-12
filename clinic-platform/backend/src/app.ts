@@ -20,6 +20,7 @@ export function createApp(
   admin?: express.Router,
   booking?: express.Router,
   doctor?: express.Router,
+  developmentAuth?: express.Router,
 ) {
   const app = express();
   const log = pino({ enabled: config.NODE_ENV !== "test" });
@@ -67,6 +68,7 @@ export function createApp(
   app.get("/api/v1/clinics/:clinicId/settings", async (req, res) =>
     ok(res, await clinics.settings(clinicIdSchema.parse(req.params.clinicId))),
   );
+  if (developmentAuth && config.NODE_ENV === "development" && config.DEV_PHONE_LOGIN === "true") app.use("/api/v1/dev-auth", developmentAuth);
   if (doctor) app.use("/api/v1/doctor", doctor);
   if (admin) app.use("/api/v1/admin", admin);
   if (booking) app.use("/api/v1", booking);
