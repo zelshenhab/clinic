@@ -1,4 +1,5 @@
 import ClinicAnalytics from "./ClinicAnalytics";
+import { BRAND, statusColor } from "../../utils/chartColors";
 import { useState } from "react";
 import {
   CalendarCheck,
@@ -123,7 +124,7 @@ export default function OverviewPage() {
                 ["patients", Users],
               ].map(([key, Icon], i) => (
                 <article
-                  className={`kpi ${i === 0 ? "primary" : ""}`}
+                  className={`kpi kpi-${key} ${i === 0 ? "primary" : ""}`}
                   key={key}
                 >
                   <div>
@@ -145,16 +146,8 @@ export default function OverviewPage() {
                   <AreaChart data={data.daily}>
                     <defs>
                       <linearGradient id="blueArea" x1="0" y1="0" x2="0" y2="1">
-                        <stop
-                          offset="0%"
-                          stopColor="#1677D2"
-                          stopOpacity={0.3}
-                        />
-                        <stop
-                          offset="100%"
-                          stopColor="#1677D2"
-                          stopOpacity={0}
-                        />
+                        <stop offset="0%" stopColor={BRAND} stopOpacity={0.3} />
+                        <stop offset="100%" stopColor={BRAND} stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -166,7 +159,7 @@ export default function OverviewPage() {
                       type="monotone"
                       dataKey="count"
                       name={t("count")}
-                      stroke="#1677D2"
+                      stroke={BRAND}
                       strokeWidth={3}
                       fill="url(#blueArea)"
                     />
@@ -188,18 +181,7 @@ export default function OverviewPage() {
                       outerRadius={95}
                     >
                       {data.statuses.map((s, i) => (
-                        <Cell
-                          key={s.status}
-                          fill={
-                            [
-                              "#1677D2",
-                              "#6AC3AE",
-                              "#F2BC68",
-                              "#D98F96",
-                              "#7584A7",
-                            ][i % 5]
-                          }
-                        />
+                        <Cell key={s.status} fill={statusColor(s.status, i)} />
                       ))}
                     </Pie>
                     <Tooltip />
@@ -218,10 +200,12 @@ export default function OverviewPage() {
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Bar
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={48}
                       isAnimationActive={false}
                       dataKey="count"
                       name={t("count")}
-                      fill="#1677D2"
+                      fill={BRAND}
                       radius={[8, 8, 0, 0]}
                     />
                   </BarChart>

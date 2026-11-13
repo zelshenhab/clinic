@@ -1,5 +1,15 @@
 import WorkingHours from "./WorkingHours";
+import { BRAND, statusColor } from "../../utils/chartColors";
 import { useState } from "react";
+import {
+  CalendarDays,
+  CalendarCheck,
+  CalendarX,
+  CheckCheck,
+  Clock,
+  Hourglass,
+  Users,
+} from "lucide-react";
 import { DateTime } from "luxon";
 import {
   BarChart,
@@ -65,16 +75,22 @@ export function DoctorOverview() {
           <>
             <div className="kpi-grid">
               {[
-                "today",
-                "upcoming",
-                "confirmed",
-                "pending",
-                "completed",
-                "cancelled",
-                "patients",
-              ].map((k) => (
-                <section className="kpi" key={k}>
-                  <small>{t(k === "patients" ? "uniquePatients" : k)}</small>
+                ["today", CalendarDays],
+                ["upcoming", Clock],
+                ["confirmed", CalendarCheck],
+                ["pending", Hourglass],
+                ["completed", CheckCheck],
+                ["cancelled", CalendarX],
+                ["patients", Users],
+              ].map(([k, Icon], i) => (
+                <article
+                  className={`kpi kpi-${k} ${i === 0 ? "primary" : ""}`}
+                  key={k}
+                >
+                  <div>
+                    <span>{t(k === "patients" ? "uniquePatients" : k)}</span>
+                    <Icon size={20} />
+                  </div>
                   <strong>{d.kpis[k]}</strong>
                   <small>
                     {[
@@ -86,7 +102,7 @@ export function DoctorOverview() {
                       ? t("thisWeek")
                       : t("myAppointments")}
                   </small>
-                </section>
+                </article>
               ))}
             </div>
             <section className="panel">
@@ -102,8 +118,10 @@ export function DoctorOverview() {
                     <YAxis allowDecimals={false} />
                     <Tooltip />
                     <Bar
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={48}
                       dataKey="count"
-                      fill="#1677D2"
+                      fill={BRAND}
                       isAnimationActive={false}
                     />
                   </BarChart>
@@ -124,23 +142,17 @@ export function DoctorOverview() {
                       isAnimationActive={false}
                     >
                       {d.statuses.map((s, i) => (
-                        <Cell
-                          key={s.status}
-                          fill={
-                            [
-                              "#1677D2",
-                              "#36B6A5",
-                              "#FFB547",
-                              "#8B7CF6",
-                              "#EB647A",
-                            ][i]
-                          }
-                        />
+                        <Cell key={s.status} fill={statusColor(s.status, i)} />
                       ))}
                     </Pie>
                     <Tooltip />
                   </PieChart>
                 </ResponsiveContainer>
+                <div className="chart-legend">
+                  {d.statuses.map((s) => (
+                    <Status key={s.status} value={s.status} />
+                  ))}
+                </div>
               </section>
             </div>
             <section className="panel">
