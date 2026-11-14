@@ -11,6 +11,8 @@ export function navigationReads(path, clinic, access) {
     today = clinicNow(clinic.timezone);
   if (path === "queue")
     return [admin("queue", { day: clinicNow(clinic.timezone).toISODate() })];
+  if (path === "availability")
+    return [admin("board", { day: clinicNow(clinic.timezone).toISODate() })];
   if (path === "appointments")
     return [admin("appointments", list), admin("filter-options")];
   if (path === "calendar") {

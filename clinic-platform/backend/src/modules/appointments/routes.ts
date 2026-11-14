@@ -95,7 +95,7 @@ export function bookingRoutes(db: SupabaseClient) {
   });
   router.post(base + "/booking/appointments", async (req, res) => {
     const input = bookSchema
-      .omit({ patient_id: true })
+      .omit({ patient_id: true, override: true })
       .extend({ family_member_id: uuid.nullable().optional() })
       .parse(req.body);
     res.status(201).json({

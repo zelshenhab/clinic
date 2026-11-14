@@ -123,6 +123,8 @@ export const bookSchema = z
     doctor_id: uuid,
     service_id: uuid,
     starts_at: z.iso.datetime({ offset: true }),
+    // Clinic administrators only (checked in SQL): ignore working hours, keep overlap protection.
+    override: z.boolean().optional(),
   })
   .strict();
 export const changeSchema = z

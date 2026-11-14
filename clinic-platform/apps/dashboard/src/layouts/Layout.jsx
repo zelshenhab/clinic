@@ -23,6 +23,7 @@ import {
   LogOut,
   ShieldCheck,
   ArrowUpRight,
+  CalendarRange,
 } from "lucide-react";
 import { useLocale } from "../contexts/LocaleContext";
 import { useClinic } from "../contexts/ClinicContext";
@@ -37,6 +38,7 @@ const navigation = [
   ["overview", "", LayoutDashboard, "overview"],
   ["appointments", "appointments", CalendarDays, "appointments"],
   ["calendar", "calendar", Calendar, "calendar"],
+  ["availability", "availability", CalendarRange, "book"],
   ["queue", "queue", Users, "appointments"],
   ["doctors", "doctors", Stethoscope, "catalog"],
   ["specialties", "specialties", Layers, "catalog"],

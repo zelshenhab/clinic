@@ -133,6 +133,17 @@ export function adminRoutes(db: SupabaseClient) {
       );
     },
   );
+  router.get(base + "/board", guard("book"), async (req, res) => {
+    const q = z.object({ day: z.iso.date() }).strict().parse(req.query);
+    ok(
+      res,
+      await repo.rpc("admin_day_board", {
+        p_actor: res.locals.access.userId,
+        p_clinic: res.locals.clinic,
+        p_day: q.day,
+      }),
+    );
+  });
   router.get(base + "/queue", guard("appointments"), async (req, res) => {
     const q = z.object({ day: z.iso.date() }).strict().parse(req.query);
     ok(

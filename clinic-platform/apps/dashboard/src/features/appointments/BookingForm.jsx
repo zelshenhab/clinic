@@ -1,6 +1,7 @@
 import { PatientForm } from "./PatientsPage";
 import { Dialog } from "../../components/Shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { DateTime } from "luxon";
 import { useForm } from "react-hook-form";
 import { useAdminQuery, useAdminMutation } from "../../hooks/useAdmin";
 import { useClinic } from "../../contexts/ClinicContext";
@@ -8,10 +9,17 @@ import { useLocale } from "../../contexts/LocaleContext";
 import { useDebounced } from "../../hooks/useDebounced";
 import { clinicNow, clinicDate, dateInput } from "../../utils/time";
 import { QueryState, Failure, Submit, Empty } from "../../components/Shared";
-export default function BookingForm({ existing, onDone }) {
-  const { clinic } = useClinic(),
+export default function BookingForm({ existing, onDone, prefill }) {
+  const { clinic, access } = useClinic(),
     { t, text, locale } = useLocale();
   const [creating, setCreating] = useState(false);
+  // Clinic administrators may book outside working hours; the server still blocks overlaps.
+  const canOverride =
+    !existing && ["CLINIC_ADMIN", "SUPER_ADMIN"].includes(access?.role);
+  const [override, setOverride] = useState(
+    Boolean(canOverride && prefill?.override),
+  );
+  const [time, setTime] = useState(prefill?.time || "09:00");
   const [search, setSearch] = useState(""),
     debounced = useDebounced(search);
   const {
@@ -23,11 +31,12 @@ export default function BookingForm({ existing, onDone }) {
   } = useForm({
     defaultValues: {
       patient_id: existing?.patient_id || "",
-      doctor_id: existing?.doctor_id || "",
+      doctor_id: existing?.doctor_id || prefill?.doctor_id || "",
       service_id: existing?.service_id || "",
       date: existing?.starts_at
         ? dateInput(existing.starts_at, clinic.timezone).slice(0, 10)
-        : clinicNow(clinic.timezone).plus({ days: 1 }).toISODate(),
+        : prefill?.date ||
+          clinicNow(clinic.timezone).plus({ days: 1 }).toISODate(),
       starts_at: "",
     },
   });
@@ -45,8 +54,29 @@ export default function BookingForm({ existing, onDone }) {
       service_id: values.service_id,
       date: values.date,
     },
-    Boolean(values.doctor_id && values.service_id && values.date),
+    Boolean(!override && values.doctor_id && values.service_id && values.date),
   );
+  useEffect(() => {
+    if (override || !prefill?.time || values.starts_at || !slots.data) return;
+    const match = slots.data.find(
+      (s) =>
+        DateTime.fromISO(s.starts_at)
+          .setZone(clinic.timezone)
+          .toFormat("HH:mm") === prefill.time,
+    );
+    if (match) setValue("starts_at", match.starts_at);
+  }, [
+    override,
+    prefill,
+    slots.data,
+    values.starts_at,
+    setValue,
+    clinic.timezone,
+  ]);
+  const overrideStart = () =>
+    DateTime.fromISO(`${values.date}T${time}`, { zone: clinic.timezone })
+      .toUTC()
+      .toISO({ suppressMilliseconds: true });
   const mutation = useAdminMutation(
     existing ? "appointments/" + existing.id : "appointments",
     existing ? "patch" : "post",
@@ -67,7 +97,8 @@ export default function BookingForm({ existing, onDone }) {
                   patient_id: input.patient_id,
                   doctor_id: input.doctor_id,
                   service_id: input.service_id,
-                  starts_at: input.starts_at,
+                  starts_at: override ? overrideStart() : input.starts_at,
+                  ...(override ? { override: true } : {}),
                 },
             { onSuccess: onDone },
           ),
@@ -170,7 +201,35 @@ export default function BookingForm({ existing, onDone }) {
             </div>
           )}
         </QueryState>
-        {values.doctor_id && values.service_id && values.date && (
+        {canOverride && (
+          <label className="override-toggle">
+            <input
+              type="checkbox"
+              checked={override}
+              onChange={(e) => {
+                setOverride(e.target.checked);
+                clearSlot();
+              }}
+            />
+            <span>
+              <strong>{t("overrideBooking")}</strong>
+              <small>{t("overrideHelp")}</small>
+            </span>
+          </label>
+        )}
+        {override && (
+          <label>
+            {t("time")}
+            <input
+              type="time"
+              step="300"
+              required
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </label>
+        )}
+        {!override && values.doctor_id && values.service_id && values.date && (
           <QueryState query={slots}>
             {(data) =>
               data.length ? (
@@ -203,7 +262,11 @@ export default function BookingForm({ existing, onDone }) {
         )}
         <Submit
           busy={mutation.isPending}
-          disabled={!values.starts_at || slots.isFetching}
+          disabled={
+            override
+              ? !time || !values.doctor_id || !values.service_id
+              : !values.starts_at || slots.isFetching
+          }
         >
           {t(existing ? "reschedule" : "book")}
         </Submit>

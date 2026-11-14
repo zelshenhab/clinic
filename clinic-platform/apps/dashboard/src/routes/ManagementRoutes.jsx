@@ -8,6 +8,7 @@ const QueuePage = lazy(() => import("../features/appointments/QueuePage"));
 const OverviewPage = lazy(pageLoaders.overview);
 const AppointmentsPage = lazy(pageLoaders.appointments);
 const CalendarPage = lazy(pageLoaders.calendar);
+const AvailabilityPage = lazy(pageLoaders.availability);
 const CatalogPage = lazy(pageLoaders.catalog);
 const PatientsPage = lazy(pageLoaders.patients);
 const SchedulesPage = lazy(pageLoaders.schedules);
@@ -97,6 +98,14 @@ export function ManagementRoutes() {
           element={
             <Permit operation="calendar">
               <CalendarPage />
+            </Permit>
+          }
+        />
+        <Route
+          path="availability"
+          element={
+            <Permit operation="book">
+              <AvailabilityPage />
             </Permit>
           }
         />

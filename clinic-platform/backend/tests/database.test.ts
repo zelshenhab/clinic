@@ -1898,9 +1898,10 @@ it("books for an owned active family member and shows the attending person to st
       account_holder_name: "Parent account",
       family_relationship: "child",
     });
-    await db.query("update public.family_members set active=false where id=$1", [
-      member,
-    ]);
+    await db.query(
+      "update public.family_members set active=false where id=$1",
+      [member],
+    );
     await expect(
       db.query("select public.patient_book($1,$2,$3)", [
         parent,
@@ -1935,7 +1936,12 @@ it("medical documents follow staff, doctor and owner access and notify the patie
         storage_path: `${clinic}/${ownPatient}/${crypto.randomUUID()}.pdf`,
         ...extra,
       });
-    const save = (user: string, patient: string, doctorOnly: boolean, body = input()) =>
+    const save = (
+      user: string,
+      patient: string,
+      doctorOnly: boolean,
+      body = input(),
+    ) =>
       db.query<any>("select public.medical_record_save($1,$2,$3,$4,$5) r", [
         user,
         clinic,
@@ -1943,9 +1949,9 @@ it("medical documents follow staff, doctor and owner access and notify the patie
         body,
         doctorOnly,
       ]);
-    await expect(save(workspaceDoctorUser, foreignPatient, true)).rejects.toThrow(
-      "FORBIDDEN",
-    );
+    await expect(
+      save(workspaceDoctorUser, foreignPatient, true),
+    ).rejects.toThrow("FORBIDDEN");
     await expect(save(otherDoctorUser, ownPatient, true)).rejects.toThrow(
       "FORBIDDEN",
     );
@@ -1967,14 +1973,19 @@ it("medical documents follow staff, doctor and owner access and notify the patie
         [ownPatient, "record:" + byDoctor.id],
       )
     ).rows[0];
-    expect(notice).toEqual({ kind: "document", context: { record_id: byDoctor.id } });
+    expect(notice).toEqual({
+      kind: "document",
+      context: { record_id: byDoctor.id },
+    });
     const mine = (
       await db.query<any>("select public.patient_medical_records($1,$2) r", [
         ownPatient,
         clinic,
       ])
     ).rows[0].r;
-    expect(mine.map((r: any) => r.id).sort()).toEqual([byDoctor.id, byAdmin.id].sort());
+    expect(mine.map((r: any) => r.id).sort()).toEqual(
+      [byDoctor.id, byAdmin.id].sort(),
+    );
     expect(
       (
         await db.query<any>("select public.patient_medical_records($1,$2) r", [
@@ -1990,10 +2001,14 @@ it("medical documents follow staff, doctor and owner access and notify the patie
         id,
         as,
       ]);
-    expect((await file("patient", ownPatient)).rows[0].f.file_name).toBe("blood.pdf");
+    expect((await file("patient", ownPatient)).rows[0].f.file_name).toBe(
+      "blood.pdf",
+    );
     await expect(file("patient", foreignPatient)).rejects.toThrow("NOT_FOUND");
     await expect(file("doctor", otherDoctorUser)).rejects.toThrow("FORBIDDEN");
-    expect((await file("staff", actor)).rows[0].f.storage_path).toContain(ownPatient);
+    expect((await file("staff", actor)).rows[0].f.storage_path).toContain(
+      ownPatient,
+    );
     const remove = (user: string, id: string, doctorOnly: boolean) =>
       db.query("select public.medical_record_delete($1,$2,$3,$4)", [
         user,
@@ -2021,10 +2036,10 @@ it("medical documents attach to the appointment's family member and reject forei
         [ownPatient],
       )
     ).rows[0].id;
-    await db.query("update public.appointments set family_member_id=$1 where id=$2", [
-      member,
-      own.id,
-    ]);
+    await db.query(
+      "update public.appointments set family_member_id=$1 where id=$2",
+      [member, own.id],
+    );
     const body = (extra: Record<string, unknown>) =>
       JSON.stringify({
         kind: "report",
@@ -2036,12 +2051,15 @@ it("medical documents attach to the appointment's family member and reject forei
         ...extra,
       });
     const saved = (
-      await db.query<any>("select public.medical_record_save($1,$2,$3,$4,true) r", [
-        workspaceDoctorUser,
-        clinic,
-        ownPatient,
-        body({ appointment_id: own.id }),
-      ])
+      await db.query<any>(
+        "select public.medical_record_save($1,$2,$3,$4,true) r",
+        [
+          workspaceDoctorUser,
+          clinic,
+          ownPatient,
+          body({ appointment_id: own.id }),
+        ],
+      )
     ).rows[0].r;
     expect(saved.family_member_id).toBe(member);
     expect(saved.family_member_name).toBe("Fictional son");
@@ -2059,4 +2077,93 @@ it("medical documents attach to the appointment's family member and reject forei
         body({ family_member_id: stranger }),
       ]),
     ).rejects.toThrow("NOT_FOUND");
+  }));
+it("only clinic administrators book outside the schedule, never over another appointment", () =>
+  doctorFixture(async ({ own }) => {
+    const reception = "54000000-0000-4000-8000-000000000001";
+    await db.query("insert into auth.users(id) values($1)", [reception]);
+    await db.query(
+      "insert into public.staff_memberships(user_id,clinic_id,role) values($1,$2,'RECEPTIONIST')",
+      [reception, clinic],
+    );
+    const night = (
+      await db.query<any>(
+        "select (((current_date+3)::timestamp + time '03:00') at time zone (select timezone from public.clinics where id=$1)) as t",
+        [clinic],
+      )
+    ).rows[0].t.toISOString();
+    const input = (extra: Record<string, unknown> = {}) =>
+      JSON.stringify({
+        patient_id: ownPatient,
+        doctor_id: doctor,
+        service_id: service,
+        starts_at: night,
+        ...extra,
+      });
+    const book = (user: string, body: string) =>
+      db.query<any>("select public.admin_book($1,$2,$3) a", [
+        user,
+        clinic,
+        body,
+      ]);
+    await expect(book(actor, input())).rejects.toThrow("SLOT_UNAVAILABLE");
+    await expect(book(reception, input({ override: true }))).rejects.toThrow(
+      "FORBIDDEN",
+    );
+    await expect(
+      db.query("select public.patient_book($1,$2,$3)", [
+        ownPatient,
+        clinic,
+        input({ override: true }),
+      ]),
+    ).rejects.toThrow("SLOT_UNAVAILABLE");
+    const booked = (await book(actor, input({ override: true }))).rows[0].a;
+    expect(new Date(booked.starts_at).toISOString()).toBe(night);
+    await expect(book(actor, input({ override: true }))).rejects.toThrow(
+      "SLOT_UNAVAILABLE",
+    );
+    await expect(
+      book(actor, input({ override: true, starts_at: own.starts_at })),
+    ).rejects.toThrow("SLOT_UNAVAILABLE");
+    const audit = (
+      await db.query<any>(
+        "select action from public.audit_logs where resource_id=$1",
+        [booked.id],
+      )
+    ).rows.map((r: any) => r.action);
+    expect(audit).toContain("appointment.created_outside_schedule");
+  }));
+it("the day board shows every doctor's shifts and appointments to administrators and reception only", () =>
+  doctorFixture(async ({ own }) => {
+    const reception = "54000000-0000-4000-8000-000000000002";
+    await db.query("insert into auth.users(id) values($1)", [reception]);
+    await db.query(
+      "insert into public.staff_memberships(user_id,clinic_id,role) values($1,$2,'RECEPTIONIST')",
+      [reception, clinic],
+    );
+    const day = (
+      await db.query<any>(
+        "select to_char(($1::timestamptz at time zone (select timezone from public.clinics where id=$2))::date,'YYYY-MM-DD') d",
+        [own.starts_at, clinic],
+      )
+    ).rows[0].d;
+    const board = (user: string) =>
+      db.query<any>("select public.admin_day_board($1,$2,$3) b", [
+        user,
+        clinic,
+        day,
+      ]);
+    const data = (await board(reception)).rows[0].b;
+    expect(data.day).toBe(day);
+    const row = data.doctors.find((d: any) => d.id === doctor);
+    expect(row.shifts.length).toBeGreaterThan(0);
+    expect(row.shifts[0]).toMatchObject({
+      start: expect.stringMatching(/^\d\d:\d\d$/),
+    });
+    expect(row.appointments.map((a: any) => a.id)).toContain(own.id);
+    expect(row.appointments[0].patient_name).toBeTruthy();
+    expect((await board(actor)).rows[0].b.doctors.length).toBe(
+      data.doctors.length,
+    );
+    await expect(board(workspaceDoctorUser)).rejects.toThrow("FORBIDDEN");
   }));

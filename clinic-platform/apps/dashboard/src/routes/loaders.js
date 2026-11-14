@@ -3,6 +3,7 @@ export const pageLoaders = {
   queue: () => import("../features/appointments/QueuePage"),
   appointments: () => import("../features/appointments/AppointmentsPage"),
   calendar: () => import("../features/appointments/CalendarPage"),
+  availability: () => import("../features/appointments/AvailabilityPage"),
   catalog: () => import("../features/catalog/CatalogPage"),
   patients: () => import("../features/appointments/PatientsPage"),
   schedules: () => import("../features/schedules/SchedulesPage"),
