@@ -65,6 +65,24 @@ void main() {
         EnginePhase.sendSemanticsUpdate,
         const Duration(seconds: 3),
       );
+      // Switching clinic opens on top of the app, so it offers a way back.
+      final back = MaterialLocalizations.of(
+        tester.element(find.text('Выберите вашу клинику')),
+      ).backButtonTooltip;
+      await tester.tap(find.byTooltip(back));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 3),
+      );
+      expect(find.text('Выберите вашу клинику'), findsNothing);
+      expect(find.text('Описание А'), findsOneWidget);
+      await tester.tap(find.byTooltip('Сменить клинику'));
+      await tester.pumpAndSettle(
+        const Duration(milliseconds: 100),
+        EnginePhase.sendSemanticsUpdate,
+        const Duration(seconds: 3),
+      );
       await tester.ensureVisible(find.text('Выбрать клинику').last);
       await tester.tap(find.text('Выбрать клинику').last);
       await tester.pumpAndSettle(

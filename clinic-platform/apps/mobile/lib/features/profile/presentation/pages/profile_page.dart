@@ -69,7 +69,7 @@ class ProfilePage extends StatelessWidget {
                   icon: PhosphorIconsDuotone.hospital,
                   tone: AppTone.teal,
                   title: t.switchClinic,
-                  onTap: () => context.go('/clinics'),
+                  onTap: () => context.push('/clinics'),
                   last: true,
                 ),
               ],

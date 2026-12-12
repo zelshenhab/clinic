@@ -125,7 +125,7 @@ class SettingsPage extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size(0, 46),
                       ),
-                      onPressed: () => context.go('/clinics'),
+                      onPressed: () => context.push('/clinics'),
                       icon: const Icon(
                         PhosphorIconsBold.arrowsLeftRight,
                         size: 18,

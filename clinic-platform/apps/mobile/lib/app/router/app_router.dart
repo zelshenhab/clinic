@@ -23,6 +23,8 @@ import '../../features/notifications/presentation/bloc/notifications_cubit.dart'
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/widgets/brand_mark.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -377,60 +379,192 @@ CatalogQuery routeQuery(GoRouterState state) {
   );
 }
 
+// First Flutter frame after the native launch screen. It keeps the same solid
+// blue and the same centred mark as the OS splash, then adds motion and text.
 class SplashPage extends StatelessWidget {
   const SplashPage({super.key});
+  static const _markSize = 96.0;
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    return AppScaffold(
-      child: Center(
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0, end: 1),
-          duration: const Duration(milliseconds: 650),
-          builder: (context, value, child) =>
-              Opacity(opacity: value, child: child),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 96,
-                height: 96,
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: context.palette.primary.withValues(alpha: .3),
-                      blurRadius: 30,
-                      offset: const Offset(0, 14),
+    final still = MediaQuery.disableAnimationsOf(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: AppColors.blue,
+      ),
+      child: Scaffold(
+        backgroundColor: AppColors.blue,
+        body: Stack(
+          children: [
+            // Soft light falling from the top corner, teal glow at the bottom.
+            const Positioned.fill(child: _SplashBackdrop()),
+            // Not inside a SafeArea: the native launch screen centres the mark
+            // on the full screen, so this must too or the mark would jump.
+            Positioned.fill(
+              child: Column(
+                children: [
+                  // Equal flex above and below keeps the mark at the exact
+                  // screen centre, where the native splash drew it.
+                  const Spacer(),
+                  SizedBox.square(
+                    dimension: _markSize,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      alignment: Alignment.center,
+                      children: [
+                        if (!still) const _PulseRing(size: _markSize),
+                        const BrandMark(size: _markSize),
+                      ],
                     ),
-                  ],
-                ),
-                child: const Icon(
-                  PhosphorIconsBold.heartbeat,
-                  size: 50,
-                  color: Colors.white,
-                ),
+                  ),
+                  Expanded(
+                    child: _SplashReveal(
+                      still: still,
+                      child: Column(
+                        children: [
+                          const SizedBox(height: 28),
+                          Text(
+                            t.appTitle,
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -.4,
+                                ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            t.healthCare,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: .78),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const Spacer(),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(99),
+                            child: SizedBox(
+                              width: 112,
+                              height: 4,
+                              child: LinearProgressIndicator(
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: .18,
+                                ),
+                                valueColor: const AlwaysStoppedAnimation(
+                                  Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: 40 + MediaQuery.paddingOf(context).bottom,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              Text(
-                t.appTitle,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-              const SizedBox(height: 4),
-              Text(t.healthCare, textAlign: TextAlign.center),
-              const SizedBox(height: 32),
-              const SizedBox(
-                width: 28,
-                height: 28,
-                child: CircularProgressIndicator(strokeWidth: 2.6),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _SplashBackdrop extends StatelessWidget {
+  const _SplashBackdrop();
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: RadialGradient(
+        center: Alignment(.9, -1.1),
+        radius: 1.2,
+        colors: [Color(0x33FFFFFF), Color(0x00FFFFFF)],
+      ),
+    ),
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(-1, 1.15),
+          radius: 1.1,
+          colors: [Color(0x8C0FA89A), Color(0x000FA89A)],
+        ),
+      ),
+    ),
+  );
+}
+
+// A ring that breathes out from behind the mark while the app loads.
+class _PulseRing extends StatefulWidget {
+  const _PulseRing({required this.size});
+  final double size;
+  @override
+  State<_PulseRing> createState() => _PulseRingState();
+}
+
+class _PulseRingState extends State<_PulseRing>
+    with SingleTickerProviderStateMixin {
+  late final controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: controller,
+    builder: (context, _) {
+      final v = Curves.easeOutCubic.transform(controller.value);
+      return Transform.scale(
+        scale: 1 + v * .55,
+        child: Container(
+          width: widget.size,
+          height: widget.size,
+          decoration: ShapeDecoration(
+            shape: RoundedSuperellipseBorder(
+              borderRadius: BorderRadius.circular(widget.size * .3),
+              side: BorderSide(
+                color: Colors.white.withValues(alpha: .45 * (1 - v)),
+                width: 2,
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
+// Fades the title in and lifts it slightly, after the mark is already shown.
+class _SplashReveal extends StatelessWidget {
+  const _SplashReveal({required this.still, required this.child});
+  final bool still;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => still
+      ? child
+      : TweenAnimationBuilder<double>(
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 700),
+          curve: const Interval(.25, 1, curve: Curves.easeOutCubic),
+          child: child,
+          builder: (context, v, child) => Opacity(
+            opacity: v,
+            child: Transform.translate(
+              offset: Offset(0, 12 * (1 - v)),
+              child: child,
+            ),
+          ),
+        );
 }
 
 class ApplicationShell extends StatelessWidget {
@@ -455,7 +589,7 @@ class ApplicationShell extends StatelessWidget {
         flexibleSpace: glass ? const _FrostedHeader() : null,
         title: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => context.go('/clinics'),
+          onTap: () => context.push('/clinics'),
           child: Row(
             children: [
               Container(
@@ -533,7 +667,7 @@ class ApplicationShell extends StatelessWidget {
           _BarButton(
             tooltip: t.switchClinic,
             icon: PhosphorIconsRegular.arrowsLeftRight,
-            onPressed: () => context.go('/clinics'),
+            onPressed: () => context.push('/clinics'),
           ),
           const SizedBox(width: 16),
         ],
