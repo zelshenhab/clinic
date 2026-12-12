@@ -97,25 +97,25 @@ class ServiceDetailPage extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 6),
                       child: Row(
                         children: [
-                          const Icon(
+                          Icon(
                             PhosphorIconsBold.stethoscope,
                             size: 16,
-                            color: AppColors.blue,
+                            color: context.palette.primary,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               localized(data.service.specialtyName, locale),
-                              style: const TextStyle(
-                                color: AppColors.blue,
+                              style: TextStyle(
+                                color: context.palette.primary,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
-                          const Icon(
+                          Icon(
                             PhosphorIconsBold.caretRight,
                             size: 14,
-                            color: AppColors.blue,
+                            color: context.palette.primary,
                           ),
                         ],
                       ),
@@ -168,6 +168,7 @@ class ServiceDetailPage extends StatelessWidget {
               AppEmptyState(
                 title: t.noDoctors,
                 icon: PhosphorIconsDuotone.stethoscope,
+                tone: AppTone.green,
               )
             else
               ...data.doctors.items.map(
@@ -198,7 +199,7 @@ class _Fact extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: tone.background,
+        color: tone.bg(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -206,8 +207,8 @@ class _Fact extends StatelessWidget {
         children: [
           PhosphorIcon(
             icon,
-            color: tone.foreground,
-            duotoneSecondaryColor: tone.foreground,
+            color: tone.fg(context),
+            duotoneSecondaryColor: tone.fg(context),
             duotoneSecondaryOpacity: .3,
             size: 22,
           ),
@@ -223,9 +224,9 @@ class _Fact extends StatelessWidget {
           ),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: AppColors.text,
+              color: context.palette.text,
             ),
           ),
         ],

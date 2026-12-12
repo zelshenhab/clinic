@@ -17,13 +17,17 @@ class PromotionBanner extends StatelessWidget {
         locale = Localizations.localeOf(context).languageCode;
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFEAF1FE), Color(0xFFE3F6F3)],
+          colors: context.palette.isDark
+              ? const [Color(0xFF162A4D), Color(0xFF103A3B)]
+              : const [Color(0xFFEAF1FE), Color(0xFFE3F6F3)],
         ),
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: Colors.white),
+        border: Border.all(
+          color: context.palette.isDark ? context.palette.border : Colors.white,
+        ),
       ),
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -36,9 +40,9 @@ class PromotionBanner extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const AppBadge(
+                    AppBadge(
                       label: '%',
-                      tone: AppTone(Colors.white, AppColors.blue),
+                      tone: AppTone(Colors.white, context.palette.primary),
                     ),
                     const SizedBox(height: 10),
                     Text(
@@ -61,7 +65,7 @@ class PromotionBanner extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             localized(promotion.description, locale),
-            style: const TextStyle(color: AppColors.text, height: 1.45),
+            style: TextStyle(color: context.palette.text, height: 1.45),
           ),
           if (promotion.action != null) ...[
             const SizedBox(height: 14),
@@ -97,39 +101,44 @@ class _PromotionCarouselState extends State<PromotionCarousel> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      SizedBox(
-        height: 280 * MediaQuery.textScalerOf(context).scale(1),
-        child: PageView.builder(
-          controller: controller,
-          itemCount: widget.promotions.length,
-          onPageChanged: (i) => setState(() => index = i),
-          itemBuilder: (context, i) => Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: SingleChildScrollView(
-              child: PromotionBanner(promotion: widget.promotions[i]),
+  Widget build(BuildContext context) => widget.promotions.length == 1
+      // A single programme needs no pager or dots.
+      ? PromotionBanner(promotion: widget.promotions.first)
+      : Column(
+          children: [
+            SizedBox(
+              height: 280 * MediaQuery.textScalerOf(context).scale(1),
+              child: PageView.builder(
+                controller: controller,
+                itemCount: widget.promotions.length,
+                onPageChanged: (i) => setState(() => index = i),
+                itemBuilder: (context, i) => Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: SingleChildScrollView(
+                    child: PromotionBanner(promotion: widget.promotions[i]),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 12),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: List.generate(
-          widget.promotions.length,
-          (i) => AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            width: index == i ? 22 : 6,
-            height: 6,
-            margin: const EdgeInsets.symmetric(horizontal: 3),
-            decoration: BoxDecoration(
-              color: index == i ? AppColors.blue : AppColors.border,
-              borderRadius: BorderRadius.circular(4),
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(
+                widget.promotions.length,
+                (i) => AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: index == i ? 22 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    color: index == i
+                        ? context.palette.primary
+                        : context.palette.border,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
             ),
-          ),
-        ),
-      ),
-    ],
-  );
+          ],
+        );
 }

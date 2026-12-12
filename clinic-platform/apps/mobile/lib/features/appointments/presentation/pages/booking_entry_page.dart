@@ -36,7 +36,7 @@ class BookingEntryPage extends StatelessWidget {
         locale = Localizations.localeOf(context).languageCode;
     return CatalogDetailPage<BookingContext, BookingEntryCubit>(
       clinicId: clinicId,
-      title: t.bookingEntryTitle,
+      title: '',
       load: (c, l) => c.get(clinicId, query.copy(locale: l)),
       content: (data) {
         void chooseDoctor() => context.go(
@@ -84,8 +84,14 @@ class BookingEntryPage extends StatelessWidget {
                   if (data.specialty != null)
                     _DetailRow(
                       leading: AppIconTile(
-                        icon: specialtyVisual(data.specialty!.icon).icon,
-                        tone: specialtyVisual(data.specialty!.icon).tone,
+                        icon: specialtyVisual(
+                          data.specialty!.icon,
+                          data.specialty!.name,
+                        ).icon,
+                        tone: specialtyVisual(
+                          data.specialty!.icon,
+                          data.specialty!.name,
+                        ).tone,
                         size: 44,
                       ),
                       label: t.specialties,
@@ -190,7 +196,7 @@ class _DetailRow extends StatelessWidget {
                   Text(
                     title,
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: muted ? AppColors.secondary : null,
+                      color: muted ? context.palette.secondary : null,
                     ),
                   ),
                   if (subtitle != null)
@@ -201,7 +207,23 @@ class _DetailRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (action != null)
+            if (action != null && !muted)
+              IconButton.filledTonal(
+                tooltip: action,
+                onPressed: onAction,
+                visualDensity: VisualDensity.compact,
+                style: IconButton.styleFrom(
+                  backgroundColor: context.palette.primary.withValues(
+                    alpha: .08,
+                  ),
+                  foregroundColor: context.palette.primary,
+                ),
+                icon: const PhosphorIcon(
+                  PhosphorIconsBold.pencilSimple,
+                  size: 18,
+                ),
+              )
+            else if (action != null)
               TextButton(
                 onPressed: onAction,
                 style: TextButton.styleFrom(

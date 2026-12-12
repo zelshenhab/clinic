@@ -13,6 +13,7 @@ import 'package:clinic_mobile/features/authentication/presentation/bloc/auth_cub
 import 'package:clinic_mobile/features/authentication/domain/usecases/auth_actions.dart';
 import 'package:clinic_mobile/features/authentication/presentation/pages/login_page.dart';
 import 'package:clinic_mobile/features/settings/presentation/bloc/locale_cubit.dart';
+import 'package:clinic_mobile/features/settings/presentation/bloc/theme_cubit.dart';
 import 'package:clinic_mobile/features/settings/presentation/pages/settings_page.dart';
 import 'support/fakes.dart';
 import 'support/catalog_fixtures.dart';
@@ -40,6 +41,7 @@ void main() {
       di.registerSingleton<ClinicCubit>(clinics);
       di.registerSingleton<AuthCubit>(auth);
       di.registerSingleton<LocaleCubit>(LocaleCubit(preferences));
+      di.registerSingleton<ThemeCubit>(ThemeCubit(preferences));
       di.registerSingleton<AppConfig>(
         const AppConfig(apiUrl: 'https://api.example.test'),
       );
@@ -118,10 +120,13 @@ void main() {
     tester,
   ) async {
     final preferences = MemoryPreferences();
-    final locale = LocaleCubit(preferences);
+    final locale = LocaleCubit(preferences), theme = ThemeCubit(preferences);
     await tester.pumpWidget(
-      BlocProvider.value(
-        value: locale,
+      MultiBlocProvider(
+        providers: [
+          BlocProvider.value(value: locale),
+          BlocProvider.value(value: theme),
+        ],
         child: BlocBuilder<LocaleCubit, String>(
           builder: (context, code) => MaterialApp(
             locale: Locale(code),
@@ -139,6 +144,10 @@ void main() {
       const Duration(seconds: 3),
     );
     expect(find.text('Настройки'), findsOneWidget);
+    await tester.tap(find.text('Тёмная'));
+    await tester.pump();
+    expect(theme.state, ThemeMode.dark);
+    expect(preferences.read('theme'), 'dark');
     await tester.tap(find.text('Английский'));
     await tester.pumpAndSettle(
       const Duration(milliseconds: 100),
@@ -149,5 +158,6 @@ void main() {
     expect(preferences.read('language'), 'en');
     await tester.pumpWidget(const SizedBox());
     await locale.close();
+    await theme.close();
   });
 }

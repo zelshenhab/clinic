@@ -9,6 +9,7 @@ import '../../../../core/errors/app_exception.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../clinic_selection/domain/entities/clinic.dart';
 import '../bloc/locale_cubit.dart';
+import '../bloc/theme_cubit.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key, this.clinic});
@@ -23,6 +24,33 @@ class SettingsPage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
+          _SectionLabel(t.themeTitle),
+          BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, mode) => AppCard(
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                children: [
+                  for (final (value, icon, label) in [
+                    (
+                      ThemeMode.system,
+                      PhosphorIconsDuotone.deviceMobile,
+                      t.themeSystem,
+                    ),
+                    (ThemeMode.light, PhosphorIconsDuotone.sun, t.themeLight),
+                    (ThemeMode.dark, PhosphorIconsDuotone.moon, t.themeDark),
+                  ])
+                    Expanded(
+                      child: _ThemeOption(
+                        icon: icon,
+                        label: label,
+                        selected: mode == value,
+                        onTap: () => context.read<ThemeCubit>().select(value),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
           _SectionLabel(t.appearanceAndLanguage),
           BlocBuilder<LocaleCubit, String>(
             builder: (context, selected) => AppCard(
@@ -40,7 +68,8 @@ class SettingsPage extends StatelessWidget {
                       onTap: () async {
                         try {
                           await context.read<LocaleCubit>().select(code);
-                        } on AppException catch (e) {
+                        } catch (error) {
+                          final e = AppException.from(error);
                           if (context.mounted) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -161,7 +190,7 @@ class _SectionLabel extends StatelessWidget {
       text.toUpperCase(),
       style: Theme.of(
         context,
-      ).textTheme.labelSmall?.copyWith(color: AppColors.secondary),
+      ).textTheme.labelSmall?.copyWith(color: context.palette.secondary),
     ),
   );
 }
@@ -186,27 +215,93 @@ class _LanguageOption extends StatelessWidget {
       height: 40,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: selected ? AppColors.lightBlue : AppColors.background,
+        color: selected
+            ? context.palette.primarySoft
+            : context.palette.background,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         code.toUpperCase(),
         style: TextStyle(
           fontWeight: FontWeight.w800,
-          color: selected ? AppColors.blue : AppColors.secondary,
+          color: selected ? context.palette.primary : context.palette.secondary,
         ),
       ),
     ),
     title: Text(
       label,
-      style: const TextStyle(
-        color: AppColors.text,
+      style: TextStyle(
+        color: context.palette.text,
         fontWeight: FontWeight.w600,
       ),
     ),
     trailing: Icon(
       selected ? PhosphorIconsFill.checkCircle : PhosphorIconsRegular.circle,
-      color: selected ? AppColors.blue : AppColors.border,
+      color: selected ? context.palette.primary : context.palette.border,
     ),
   );
+}
+
+class _ThemeOption extends StatelessWidget {
+  const _ThemeOption({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          margin: const EdgeInsets.all(2),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            color: selected ? p.primarySoft : Colors.transparent,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: selected
+                  ? p.primary.withValues(alpha: .45)
+                  : Colors.transparent,
+            ),
+          ),
+          child: Column(
+            children: [
+              PhosphorIcon(
+                icon,
+                size: 24,
+                color: selected ? p.primary : p.secondary,
+                duotoneSecondaryColor: selected ? p.primary : p.secondary,
+                duotoneSecondaryOpacity: .3,
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? p.primary : p.secondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

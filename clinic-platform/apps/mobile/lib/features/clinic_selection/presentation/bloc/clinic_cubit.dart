@@ -54,7 +54,8 @@ class ClinicCubit extends Cubit<ClinicState> {
           restored: true,
         ),
       );
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (!isClosed && version == _loadVersion) {
         emit(
           ClinicState(
@@ -96,7 +97,8 @@ class ClinicCubit extends Cubit<ClinicState> {
             ),
           );
         }
-      } on AppException catch (e) {
+      } catch (error) {
+        final e = AppException.from(error);
         if (!isClosed && scope.current(version)) {
           emit(
             ClinicState(

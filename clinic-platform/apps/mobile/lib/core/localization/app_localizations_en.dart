@@ -52,9 +52,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
-  String get language => 'App language';
-
-  @override
   String get russian => 'Russian';
 
   @override
@@ -76,13 +73,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noSpecialties => 'No specialties have been added';
 
   @override
-  String get noAppointments => 'Your appointments will appear here';
-
-  @override
-  String get noAppointmentsBody =>
-      'You have no appointments at this clinic yet.';
-
-  @override
   String get login => 'Sign in with your phone';
 
   @override
@@ -94,9 +84,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get countryCode => 'Country code';
-
-  @override
-  String get phoneHint => '999 123 45 67';
 
   @override
   String get sendCode => 'Send verification code';
@@ -167,16 +154,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
-  String get welcome => 'Care for your health';
-
-  @override
   String get welcomeSubtitle => 'Find your doctor and get to know your clinic.';
 
   @override
   String get clinicInformation => 'About the clinic';
-
-  @override
-  String get contact => 'Contact details';
 
   @override
   String get workingHours => 'Working hours';
@@ -186,18 +167,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get weekdays => 'Weekdays';
-
-  @override
-  String get browseDoctors => 'Find a doctor';
-
-  @override
-  String get exploreSpecialties => 'Explore specialties';
-
-  @override
-  String get personalCare => 'YOUR HEALTH, IN GOOD HANDS';
-
-  @override
-  String get signInRequired => 'Sign in to view your appointments';
 
   @override
   String get signInProfile => 'Your personal account';
@@ -269,13 +238,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unknownError => 'Something went wrong. Please try again.';
 
   @override
-  String get profileRetry => 'Your profile could not be loaded';
-
-  @override
-  String get bookLater =>
-      'Online booking is coming in a subsequent phase. You can contact the clinic in the meantime.';
-
-  @override
   String get pending => 'Pending';
 
   @override
@@ -289,9 +251,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noShow => 'No show';
-
-  @override
-  String get back => 'Back';
 
   @override
   String get healthCare => 'Care close to you';
@@ -376,12 +335,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadMore => 'Load more';
 
   @override
-  String get professionalTitle => 'Professional title';
-
-  @override
-  String get experience => 'Experience';
-
-  @override
   String get education => 'Education';
 
   @override
@@ -389,9 +342,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get biography => 'About the doctor';
-
-  @override
-  String get spokenLanguages => 'Spoken languages';
 
   @override
   String get doctorServices => 'Services with this doctor';
@@ -439,9 +389,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectService => 'Choose a service';
 
   @override
-  String get selectionSummary => 'Your selection';
-
-  @override
   String get noPromotions => 'No active programs right now';
 
   @override
@@ -460,9 +407,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promotionalIllustration => 'Clinic program illustration';
 
   @override
-  String get filterSpecialty => 'Specialty';
-
-  @override
   String get relatedServices => 'Services in this specialty';
 
   @override
@@ -470,12 +414,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get moreDetails => 'Learn more';
-
-  @override
-  String get selectedClinic => 'Your clinic';
-
-  @override
-  String get resetFilters => 'Reset filters';
 
   @override
   String greeting(String name) {
@@ -806,9 +744,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Online booking, medical documents and family profile for clinic patients.';
 
   @override
-  String get settingsSaved => 'Saved';
-
-  @override
   String get upcoming => 'Upcoming';
 
   @override
@@ -882,4 +817,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get gotIt => 'Got it';
+
+  @override
+  String get themeTitle => 'Appearance';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get documentsShort => 'Documents';
 }

@@ -40,3 +40,7 @@ See [architecture](docs/architecture.md), [security](docs/security.md), and [API
 For local development only, set `DEV_PHONE_LOGIN=true` in the root `.env` and `"DEV_PHONE_LOGIN": true` in `apps/mobile/config/local.json`; restart the API and run Flutter with `--dart-define-from-file=config/local.json`. Sign in with country code **+1**, phone **2025550123**, code **123456**. The phone fields are prefilled and the login page labels this as a local test. Complete the patient name after the first login.
 
 This creates a dedicated Supabase test patient and uses a real session for booking, profile, family, documents and private updates. Supabase must be available and database migrations must already be applied. It sends no SMS and requires no Phone provider. The backend accepts only this fixed phone on loopback connections, requires both development mode and the explicit flag, rate-limits attempts, and rejects staff/unmarked accounts. Password authentication uses a separate client so the service-role database client is never signed into a patient session. Production routes and Flutter release builds ignore the demo flags. Disable the flags to return to normal phone OTP. The test account's server-derived password depends on the service key; if rotating it, remove/recreate only the dedicated demo account.
+
+[Doctor availability board and outside-schedule booking](docs/admin-availability-board.md). Apply migration 013 after 012.
+
+[Design system and motion](docs/design-system.md).

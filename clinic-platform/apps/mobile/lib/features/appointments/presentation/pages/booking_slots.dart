@@ -21,6 +21,7 @@ import '../../../family/domain/repositories/family_repository.dart';
 import '../../domain/repositories/booking_repository.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/schedule_pickers.dart';
+import '../../../../core/widgets/motion.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class BookingSlots extends StatefulWidget {
@@ -54,7 +55,8 @@ class _BookingSlotsState extends State<BookingSlots>
     if (widget.family == null) return const [];
     try {
       return await widget.family!.list(RequestCancellation());
-    } on AppException {
+    } catch (error) {
+      AppException.from(error);
       return const [];
     }
   }
@@ -146,7 +148,8 @@ class _BookingSlotsState extends State<BookingSlots>
         _dayKey,
       );
       if (mounted) setState(() => joinedDay = _dayKey);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted) setState(() => waitFailure = e.kind);
     } finally {
       if (mounted) setState(() => joining = false);
@@ -326,31 +329,33 @@ class _BookingSlotsState extends State<BookingSlots>
             if (!state.loading && state.slots.isEmpty && state.receipt == null)
               AppCard(
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const AppIconTile(
-                          icon: PhosphorIconsDuotone.calendarX,
-                          tone: AppTone.slate,
-                          size: 44,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            t.noAvailableTimes,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ),
-                      ],
+                    const AppEmptyArt(
+                      icon: PhosphorIconsDuotone.calendarX,
+                      tone: AppTone.slate,
+                      size: 104,
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      t.noAvailableTimes,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                     if (state.failure == null && widget.tools != null) ...[
-                      const SizedBox(height: 12),
-                      Text(t.waitlistHelp),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
+                      Text(
+                        t.waitlistHelp,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: context.palette.secondary,
+                          fontSize: 13.5,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       SizedBox(
                         width: double.infinity,
-                        child: OutlinedButton.icon(
+                        child: FilledButton.tonalIcon(
                           icon: Icon(
                             joinedDay == _dayKey
                                 ? PhosphorIconsBold.checkCircle
@@ -386,12 +391,16 @@ class _BookingSlotsState extends State<BookingSlots>
                 padding: const EdgeInsets.only(bottom: 10, top: 4),
                 child: Row(
                   children: [
-                    Icon(group.key.$2, size: 16, color: AppColors.secondary),
+                    Icon(
+                      group.key.$2,
+                      size: 16,
+                      color: context.palette.secondary,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       group.key.$1,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppColors.secondary,
+                        color: context.palette.secondary,
                       ),
                     ),
                   ],
@@ -446,7 +455,9 @@ class _BookingSlotsState extends State<BookingSlots>
                   ),
                 ),
               ),
-            if (state.receipt == null)
+            // No point showing a dead confirm button when the day has no times.
+            if (state.receipt == null &&
+                (state.slots.isNotEmpty || state.loading))
               AppButton(
                 label: signedIn ? t.confirmBooking : t.signInToBook,
                 busy: state.busy,
@@ -504,12 +515,12 @@ class _Notice extends StatelessWidget {
     padding: const EdgeInsets.all(14),
     margin: const EdgeInsets.only(bottom: 12),
     decoration: BoxDecoration(
-      color: tone.background,
+      color: tone.bg(context),
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
       children: [
-        PhosphorIcon(icon, color: tone.foreground, size: 24),
+        PhosphorIcon(icon, color: tone.fg(context), size: 24),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
@@ -521,14 +532,14 @@ class _Notice extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: tone.foreground,
+                    color: tone.fg(context),
                   ),
                 ),
               Text(
                 text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
               ),
             ],
@@ -571,7 +582,7 @@ class _PatientOption extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     margin: const EdgeInsets.only(bottom: 6),
     decoration: BoxDecoration(
-      border: Border.all(color: AppColors.border),
+      border: Border.all(color: context.palette.border),
       borderRadius: BorderRadius.circular(14),
     ),
     child: RadioListTile<String?>(
@@ -607,11 +618,7 @@ class _Receipt extends StatelessWidget {
           children: [
             Row(
               children: [
-                const AppIconTile(
-                  icon: PhosphorIconsDuotone.checkCircle,
-                  tone: AppTone.green,
-                  size: 52,
-                ),
+                const AppSuccessCheck(),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(

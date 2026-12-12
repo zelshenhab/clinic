@@ -8,6 +8,7 @@ class BootstrapErrorApp extends StatelessWidget {
   final VoidCallback retry;
   @override
   Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
     locale: const Locale('ru'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,

@@ -73,7 +73,8 @@ class ScopedListCubit<T> extends Cubit<ListState<T>> {
           clinicId: clinicId,
         ),
       );
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (isClosed ||
           !scope.current(generation) ||
           request != _request ||

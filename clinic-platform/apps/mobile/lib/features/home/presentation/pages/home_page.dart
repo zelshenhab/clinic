@@ -18,6 +18,7 @@ import '../../../doctors/presentation/widgets/doctor_card.dart';
 import '../../../services/presentation/widgets/service_card.dart';
 import '../../../promotions/presentation/widgets/promotion_banner.dart';
 import '../../domain/entities/home_catalog.dart';
+import '../../../../core/widgets/motion.dart';
 import '../bloc/home_cubit.dart';
 
 class HomePage extends StatefulWidget {
@@ -59,39 +60,71 @@ class _HomePageState extends State<HomePage> {
     final t = AppLocalizations.of(context)!;
     return BlocBuilder<HomeCubit, ResourceState<HomeCatalog>>(
       builder: (context, state) => RefreshIndicator(
+        edgeOffset: MediaQuery.paddingOf(context).top,
         onRefresh: () =>
             context.read<HomeCubit>().get(widget.clinic.id, locale ?? 'ru'),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: scrollInsets(
+            context,
+            const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          ),
           children: [
             BlocBuilder<AuthCubit, AuthState>(
-              builder: (context, auth) => Text(
-                auth.profile?.complete == true
-                    ? t.greeting(auth.profile!.fullName)
-                    : t.guestGreeting,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
+              builder: (context, auth) {
+                final first = (auth.profile?.fullName ?? '')
+                    .trim()
+                    .split(RegExp(r'\s+'))
+                    .first;
+                return Text(
+                  auth.profile?.complete == true && first.isNotEmpty
+                      ? t.greeting(first)
+                      : t.guestGreeting,
+                  style: Theme.of(context).textTheme.headlineMedium,
+                );
+              },
             ),
             const SizedBox(height: 6),
             Text(t.welcomeSubtitle),
             const SizedBox(height: 20),
-            const _HeroCard(),
+            const AppEntrance(child: _HeroCard()),
             const SizedBox(height: 20),
-            if (state.clinicId != widget.clinic.id ||
-                state.status == CatalogStatus.initial ||
-                state.status == CatalogStatus.loading)
-              const AppSkeleton()
-            else if (state.status == CatalogStatus.error)
-              AppErrorView(
-                message: failureMessage(t, state.failure),
-                retry: () => context.read<HomeCubit>().get(
-                  widget.clinic.id,
-                  locale ?? 'ru',
-                ),
-              )
-            else if (state.data != null)
-              ...content(context, state.data!, t),
+            AppStateSwitcher(
+              state:
+                  state.clinicId != widget.clinic.id ||
+                      state.status == CatalogStatus.initial ||
+                      state.status == CatalogStatus.loading
+                  ? 'loading'
+                  : state.status == CatalogStatus.error
+                  ? 'error'
+                  : 'content',
+              child:
+                  state.clinicId != widget.clinic.id ||
+                      state.status == CatalogStatus.initial ||
+                      state.status == CatalogStatus.loading
+                  ? const AppSkeleton()
+                  : state.status == CatalogStatus.error
+                  ? AppErrorView(
+                      message: failureMessage(t, state.failure),
+                      retry: () => context.read<HomeCubit>().get(
+                        widget.clinic.id,
+                        locale ?? 'ru',
+                      ),
+                    )
+                  : state.data == null
+                  ? const SizedBox.shrink()
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, part) in content(
+                          context,
+                          state.data!,
+                          t,
+                        ).indexed)
+                          AppEntrance(index: i, child: part),
+                      ],
+                    ),
+            ),
           ],
         ),
       ),
@@ -103,57 +136,53 @@ class _HomePageState extends State<HomePage> {
     HomeCatalog data,
     AppLocalizations t,
   ) => [
-    const SizedBox(height: 8),
-    LayoutBuilder(
-      builder: (context, constraints) => Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children:
-            [
-                  (
-                    PhosphorIconsDuotone.stethoscope,
-                    AppTone.teal,
-                    t.doctors,
-                    '/doctors',
-                  ),
-                  (
-                    PhosphorIconsDuotone.firstAidKit,
-                    AppTone.amber,
-                    t.services,
-                    '/services',
-                  ),
-                  (
-                    PhosphorIconsDuotone.calendarCheck,
-                    AppTone.violet,
-                    t.appointments,
-                    '/appointments',
-                  ),
-                  (
-                    PhosphorIconsDuotone.fileText,
-                    AppTone.blue,
-                    t.medicalDocuments,
-                    '/documents',
-                  ),
-                ]
-                .map(
-                  (action) => SizedBox(
-                    width: (constraints.maxWidth - 12) / 2,
-                    child: _QuickAction(
-                      icon: action.$1,
-                      tone: action.$2,
-                      label: action.$3,
-                      onTap: () =>
-                          ['/doctors', '/appointments'].contains(action.$4)
-                          ? context.go(action.$4)
-                          : context.push(action.$4),
-                    ),
-                  ),
-                )
-                .toList(),
+    const SizedBox(height: 4),
+    AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final action in [
+            (
+              PhosphorIconsDuotone.stethoscope,
+              AppTone.teal,
+              t.doctors,
+              '/doctors',
+            ),
+            (
+              PhosphorIconsDuotone.firstAidKit,
+              AppTone.amber,
+              t.services,
+              '/services',
+            ),
+            (
+              PhosphorIconsDuotone.calendarCheck,
+              AppTone.violet,
+              t.appointments,
+              '/appointments',
+            ),
+            (
+              PhosphorIconsDuotone.fileText,
+              AppTone.blue,
+              t.documentsShort,
+              '/documents',
+            ),
+          ])
+            Expanded(
+              child: _QuickAction(
+                icon: action.$1,
+                tone: action.$2,
+                label: action.$3,
+                onTap: () => ['/doctors', '/appointments'].contains(action.$4)
+                    ? context.go(action.$4)
+                    : context.push(action.$4),
+              ),
+            ),
+        ],
       ),
     ),
     if (data.promotions.isNotEmpty) ...[
-      const SizedBox(height: 24),
+      section(context, t.promotions, '/promotions'),
       PromotionCarousel(
         key: ValueKey(data.clinic.id),
         promotions: data.promotions,
@@ -162,36 +191,40 @@ class _HomePageState extends State<HomePage> {
     if (data.specialties.isNotEmpty) ...[
       section(context, t.popularSpecialties, '/specialties'),
       SizedBox(
-        height: 132,
+        height: 52,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
           itemCount: data.specialties.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 12),
+          separatorBuilder: (_, _) => const SizedBox(width: 10),
           itemBuilder: (context, i) {
-            final s = data.specialties[i], visual = specialtyVisual(s.icon);
-            return SizedBox(
-              width: 140,
-              child: AppCard(
-                padding: const EdgeInsets.all(14),
+            final s = data.specialties[i],
+                visual = specialtyVisual(s.icon, s.name);
+            return AppPressScale(
+              child: Material(
+                color: context.palette.surface,
+                shape: const StadiumBorder(),
+                clipBehavior: Clip.antiAlias,
                 child: InkWell(
                   onTap: () => context.push('/specialties/${s.id}'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AppIconTile(
-                        icon: visual.icon,
-                        tone: visual.tone,
-                        size: 44,
-                      ),
-                      const Spacer(),
-                      Text(
-                        localized(s.name, locale ?? 'ru'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ],
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 6, 16, 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AppIconTile(
+                          icon: visual.icon,
+                          tone: visual.tone,
+                          size: 40,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          localized(s.name, locale ?? 'ru'),
+                          maxLines: 1,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -218,7 +251,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     ],
-    section(context, t.promotions, '/promotions'),
+    const SizedBox(height: 28),
     Text(t.clinicInformation, style: Theme.of(context).textTheme.titleLarge),
     const SizedBox(height: 12),
     AppCard(
@@ -291,7 +324,7 @@ class _HeroCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: AppColors.blue.withValues(alpha: .28),
+            color: context.palette.primary.withValues(alpha: .28),
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -300,14 +333,12 @@ class _HeroCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
+          // Soft light circles give depth without a clip-art icon.
+          Positioned(right: -60, top: -70, child: _Glow(size: 200, alpha: .10)),
           Positioned(
-            right: -28,
-            top: -22,
-            child: Icon(
-              PhosphorIconsDuotone.heartbeat,
-              size: 150,
-              color: Colors.white.withValues(alpha: .12),
-            ),
+            right: 30,
+            bottom: -90,
+            child: _Glow(size: 160, alpha: .07),
           ),
           Padding(
             padding: const EdgeInsets.all(20),
@@ -379,25 +410,35 @@ class _QuickAction extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => AppCard(
-    padding: EdgeInsets.zero,
-    child: InkWell(
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppIconTile(icon: icon, tone: tone, size: 44),
-            const SizedBox(height: 12),
-            Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ],
+  Widget build(BuildContext context) => AppPressScale(
+    scale: .94,
+    child: Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+          child: Column(
+            children: [
+              AppIconTile(icon: icon, tone: tone, size: 50),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: context.palette.text,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -421,6 +462,20 @@ class _InfoRow extends StatelessWidget {
           child: Padding(padding: const EdgeInsets.only(top: 8), child: child),
         ),
       ],
+    ),
+  );
+}
+
+class _Glow extends StatelessWidget {
+  const _Glow({required this.size, required this.alpha});
+  final double size, alpha;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: alpha),
     ),
   );
 }

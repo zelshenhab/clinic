@@ -7,6 +7,7 @@ import '../localization/failure_message.dart';
 import 'app_components.dart';
 import 'app_skeleton.dart';
 import '../theme/app_theme.dart';
+import 'motion.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 class CatalogListPage<T, C extends CatalogListCubit<T>> extends StatefulWidget {
@@ -75,10 +76,14 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
     final t = AppLocalizations.of(context)!;
     final content = BlocBuilder<C, CatalogListState<T>>(
       builder: (context, state) => RefreshIndicator(
+        edgeOffset: MediaQuery.paddingOf(context).top,
         onRefresh: context.read<C>().refresh,
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          padding: scrollInsets(
+            context,
+            const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          ),
           itemCount: state.items.length + 2,
           itemBuilder: (context, index) {
             if (index == 0) {
@@ -97,10 +102,10 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
                       decoration: InputDecoration(
                         hintText: widget.searchLabel,
                         counterText: '',
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           PhosphorIconsBold.magnifyingGlass,
                           size: 20,
-                          color: AppColors.secondary,
+                          color: context.palette.secondary,
                         ),
                       ),
                       onChanged: context.read<C>().search,
@@ -111,25 +116,40 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
                     widget.filters!(state),
                     const SizedBox(height: 12),
                   ],
-                  if (state.clinicId != widget.clinicId ||
-                      state.status == CatalogStatus.initial ||
-                      state.status == CatalogStatus.loading)
-                    const AppSkeleton()
-                  else if (state.status == CatalogStatus.error &&
-                      state.items.isEmpty)
-                    AppErrorView(
-                      message: failureMessage(t, state.failure),
-                      retry: context.read<C>().refresh,
-                    )
-                  else if (state.items.isEmpty)
-                    AppEmptyState(
-                      title: state.query.search.isNotEmpty
-                          ? t.noSearchResults
-                          : widget.empty,
-                      body: state.query.search.isNotEmpty
-                          ? t.searchEmptyBody
-                          : null,
-                    ),
+                  AppStateSwitcher(
+                    state:
+                        state.clinicId != widget.clinicId ||
+                            state.status == CatalogStatus.initial ||
+                            state.status == CatalogStatus.loading
+                        ? 'loading'
+                        : state.status == CatalogStatus.error &&
+                              state.items.isEmpty
+                        ? 'error'
+                        : state.items.isEmpty
+                        ? 'empty'
+                        : 'content',
+                    child:
+                        state.clinicId != widget.clinicId ||
+                            state.status == CatalogStatus.initial ||
+                            state.status == CatalogStatus.loading
+                        ? const AppSkeleton()
+                        : state.status == CatalogStatus.error &&
+                              state.items.isEmpty
+                        ? AppErrorView(
+                            message: failureMessage(t, state.failure),
+                            retry: context.read<C>().refresh,
+                          )
+                        : state.items.isEmpty
+                        ? AppEmptyState(
+                            title: state.query.search.isNotEmpty
+                                ? t.noSearchResults
+                                : widget.empty,
+                            body: state.query.search.isNotEmpty
+                                ? t.searchEmptyBody
+                                : null,
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ],
               );
             }
@@ -139,7 +159,11 @@ class _CatalogListPageState<T, C extends CatalogListCubit<T>>
               }
               return Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: widget.itemBuilder(state.items[index - 1]),
+                child: AppEntrance(
+                  key: ValueKey(index),
+                  index: index - 1,
+                  child: widget.itemBuilder(state.items[index - 1]),
+                ),
               );
             }
             return Column(

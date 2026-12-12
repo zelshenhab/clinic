@@ -10,6 +10,7 @@ import '../../../../core/localization/failure_message.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../domain/repositories/patient_tools_repository.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class NearestPage extends StatefulWidget {
@@ -53,7 +54,8 @@ class _NearestPageState extends State<NearestPage> {
         token,
       );
       if (mounted && current == request) setState(() => result = data);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted && current == request && e.kind != FailureKind.cancelled) {
         setState(() => failure = e.kind);
       }
@@ -99,45 +101,9 @@ class _NearestPageState extends State<NearestPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: AppColors.heroGradient,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Row(
-                children: [
-                  AppIconTile(
-                    icon: PhosphorIconsDuotone.lightning,
-                    tone: AppTone(Colors.white, AppColors.blue),
-                    size: 48,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          t.nearestHelp,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${t.clinicTimezone}: ${widget.timezone}',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: .8),
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            AppPageIntro(
+              t.nearestHelp,
+              detail: '${t.clinicTimezone}: ${widget.timezone}',
             ),
             const SizedBox(height: 16),
             if (result != null && result!.specialties.isNotEmpty)
@@ -191,8 +157,8 @@ class _NearestPageState extends State<NearestPage> {
                         PhosphorIconsBold.calendarBlank,
                         size: 15,
                         color: day.key == today
-                            ? AppColors.blue
-                            : AppColors.secondary,
+                            ? context.palette.primary
+                            : context.palette.secondary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -201,8 +167,8 @@ class _NearestPageState extends State<NearestPage> {
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(
                                 color: day.key == today
-                                    ? AppColors.blue
-                                    : AppColors.text,
+                                    ? context.palette.primary
+                                    : context.palette.text,
                               ),
                         ),
                       ),
@@ -210,9 +176,12 @@ class _NearestPageState extends State<NearestPage> {
                   ),
                 ),
                 for (final a in day.value)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _NearestCard(item: a, zone: zone),
+                  AppEntrance(
+                    index: day.value.indexOf(a),
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _NearestCard(item: a, zone: zone),
+                    ),
                   ),
               ],
             if (result != null) ...[
@@ -228,7 +197,7 @@ class _NearestPageState extends State<NearestPage> {
                 margin: const EdgeInsets.only(top: 12),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTone.amber.background,
+                  color: AppTone.amber.bg(context),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -236,14 +205,14 @@ class _NearestPageState extends State<NearestPage> {
                     Icon(
                       PhosphorIconsBold.info,
                       size: 18,
-                      color: AppTone.amber.foreground,
+                      color: AppTone.amber.fg(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         t.searchLimited,
-                        style: const TextStyle(
-                          color: AppColors.text,
+                        style: TextStyle(
+                          color: context.palette.text,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -280,23 +249,23 @@ class _NearestCard extends StatelessWidget {
                 width: 70,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: AppColors.lightBlue,
+                  color: context.palette.primarySoft,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Column(
                   children: [
-                    const Icon(
+                    Icon(
                       PhosphorIconsBold.clock,
                       size: 16,
-                      color: AppColors.blue,
+                      color: context.palette.primary,
                     ),
                     const SizedBox(height: 4),
                     Text(
                       DateFormat('HH:mm').format(local),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.blue,
+                        color: context.palette.primary,
                       ),
                     ),
                   ],
@@ -378,7 +347,8 @@ class _WaitlistPageState extends State<WaitlistPage> {
     try {
       final rows = await widget.tools.waitlist(widget.clinicId, token);
       if (mounted) setState(() => entries = rows);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted && e.kind != FailureKind.cancelled) {
         setState(() => failure = e.kind);
       }
@@ -404,33 +374,7 @@ class _WaitlistPageState extends State<WaitlistPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTone.violet.background,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Row(
-                children: [
-                  AppIconTile(
-                    icon: PhosphorIconsDuotone.hourglassMedium,
-                    tone: AppTone(Colors.white, AppTone.violet.foreground),
-                    size: 48,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      t.waitlistHelp,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            AppPageIntro(t.waitlistHelp),
             const SizedBox(height: 16),
             if (loading)
               const Padding(
@@ -443,100 +387,113 @@ class _WaitlistPageState extends State<WaitlistPage> {
               AppEmptyState(
                 title: t.waitlistEmpty,
                 icon: PhosphorIconsDuotone.hourglassMedium,
+                tone: AppTone.violet,
               ),
             for (final w in entries)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _WaitDate(day: w.day, locale: locale),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  localized(w.doctorName, locale),
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                Text(
-                                  localized(w.serviceName, locale),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                                const SizedBox(height: 8),
-                                AppBadge(
-                                  label: switch (w.state) {
-                                    'waiting' => t.waitlistWaiting,
-                                    'notified' => t.waitlistNotified,
-                                    _ => t.cancelled,
-                                  },
-                                  tone: switch (w.state) {
-                                    'waiting' => AppTone.violet,
-                                    'notified' => AppTone.green,
-                                    _ => AppTone.slate,
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12, bottom: 4),
-                        child: Divider(),
-                      ),
-                      Wrap(
-                        spacing: 4,
-                        children: [
-                          TextButton.icon(
-                            onPressed: () => context.push(
-                              Uri(
-                                path: '/booking',
-                                queryParameters: {
-                                  'doctorId': w.doctorId,
-                                  'serviceId': w.serviceId,
-                                  'date': w.day,
-                                },
-                              ).toString(),
-                            ),
-                            icon: const Icon(PhosphorIconsBold.clock, size: 16),
-                            label: Text(t.availableTimes),
-                          ),
-                          if (w.state == 'waiting')
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.danger,
-                              ),
-                              onPressed: busy != null
-                                  ? null
-                                  : () async {
-                                      setState(() => busy = w.id);
-                                      try {
-                                        await widget.tools.leaveWaitlist(
-                                          widget.clinicId,
-                                          w.id,
-                                        );
-                                        if (mounted) await load();
-                                      } on AppException catch (e) {
-                                        if (mounted) {
-                                          setState(() => failure = e.kind);
-                                        }
-                                      } finally {
-                                        if (mounted) {
-                                          setState(() => busy = null);
-                                        }
-                                      }
+              AppEntrance(
+                key: ValueKey(w.id),
+                index: entries.indexOf(w),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _WaitDate(day: w.day, locale: locale),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    localized(w.doctorName, locale),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    localized(w.serviceName, locale),
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  AppBadge(
+                                    label: switch (w.state) {
+                                      'waiting' => t.waitlistWaiting,
+                                      'notified' => t.waitlistNotified,
+                                      _ => t.cancelled,
                                     },
-                              child: Text(t.leaveWaitlist),
+                                    tone: switch (w.state) {
+                                      'waiting' => AppTone.violet,
+                                      'notified' => AppTone.green,
+                                      _ => AppTone.slate,
+                                    },
+                                  ),
+                                ],
+                              ),
                             ),
-                        ],
-                      ),
-                    ],
+                          ],
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.only(top: 12, bottom: 4),
+                          child: Divider(),
+                        ),
+                        Wrap(
+                          spacing: 4,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => context.push(
+                                Uri(
+                                  path: '/booking',
+                                  queryParameters: {
+                                    'doctorId': w.doctorId,
+                                    'serviceId': w.serviceId,
+                                    'date': w.day,
+                                  },
+                                ).toString(),
+                              ),
+                              icon: const Icon(
+                                PhosphorIconsBold.clock,
+                                size: 16,
+                              ),
+                              label: Text(t.availableTimes),
+                            ),
+                            if (w.state == 'waiting')
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.danger,
+                                ),
+                                onPressed: busy != null
+                                    ? null
+                                    : () async {
+                                        setState(() => busy = w.id);
+                                        try {
+                                          await widget.tools.leaveWaitlist(
+                                            widget.clinicId,
+                                            w.id,
+                                          );
+                                          if (mounted) await load();
+                                        } catch (error) {
+                                          final e = AppException.from(error);
+                                          if (mounted) {
+                                            setState(() => failure = e.kind);
+                                          }
+                                        } finally {
+                                          if (mounted) {
+                                            setState(() => busy = null);
+                                          }
+                                        }
+                                      },
+                                child: Text(t.leaveWaitlist),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -557,7 +514,7 @@ class _WaitDate extends StatelessWidget {
       width: 60,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: AppTone.violet.background,
+        color: AppTone.violet.bg(context),
         borderRadius: BorderRadius.circular(14),
       ),
       child: date == null
@@ -569,24 +526,24 @@ class _WaitDate extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,
-                    color: AppTone.violet.foreground,
+                    color: AppTone.violet.fg(context),
                   ),
                 ),
                 Text(
                   '${date.day}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 22,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.text,
+                    color: context.palette.text,
                   ),
                 ),
                 Text(
                   DateFormat('MMM', locale).format(date).replaceAll('.', ''),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.secondary,
+                    color: context.palette.secondary,
                   ),
                 ),
               ],

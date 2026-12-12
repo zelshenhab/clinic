@@ -52,9 +52,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settings => 'Настройки';
 
   @override
-  String get language => 'Язык приложения';
-
-  @override
   String get russian => 'Русский';
 
   @override
@@ -76,12 +73,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get noSpecialties => 'Специальности пока не добавлены';
 
   @override
-  String get noAppointments => 'Ваши записи появятся здесь';
-
-  @override
-  String get noAppointmentsBody => 'В этой клинике у вас пока нет записей.';
-
-  @override
   String get login => 'Войти по номеру телефона';
 
   @override
@@ -93,9 +84,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get countryCode => 'Код страны';
-
-  @override
-  String get phoneHint => '999 123 45 67';
 
   @override
   String get sendCode => 'Получить код';
@@ -166,17 +154,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get cancel => 'Отмена';
 
   @override
-  String get welcome => 'Забота о вашем здоровье';
-
-  @override
   String get welcomeSubtitle =>
       'Найдите своего врача и узнайте больше о клинике.';
 
   @override
   String get clinicInformation => 'О клинике';
-
-  @override
-  String get contact => 'Контакты';
 
   @override
   String get workingHours => 'Часы работы';
@@ -186,18 +168,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get weekdays => 'Будние дни';
-
-  @override
-  String get browseDoctors => 'Найти врача';
-
-  @override
-  String get exploreSpecialties => 'Медицинские направления';
-
-  @override
-  String get personalCare => 'ВАШЕ ЗДОРОВЬЕ В НАДЁЖНЫХ РУКАХ';
-
-  @override
-  String get signInRequired => 'Войдите, чтобы видеть ваши записи';
 
   @override
   String get signInProfile => 'Ваш личный кабинет';
@@ -269,13 +239,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get unknownError => 'Что-то пошло не так. Попробуйте снова.';
 
   @override
-  String get profileRetry => 'Не удалось загрузить ваш профиль';
-
-  @override
-  String get bookLater =>
-      'Онлайн-запись появится на следующем этапе. Пока вы можете связаться с клиникой.';
-
-  @override
   String get pending => 'Ожидает подтверждения';
 
   @override
@@ -289,9 +252,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get noShow => 'Не состоялась';
-
-  @override
-  String get back => 'Назад';
 
   @override
   String get healthCare => 'Медицинская помощь рядом';
@@ -375,12 +335,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loadMore => 'Показать ещё';
 
   @override
-  String get professionalTitle => 'Специализация';
-
-  @override
-  String get experience => 'Опыт работы';
-
-  @override
   String get education => 'Образование';
 
   @override
@@ -388,9 +342,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get biography => 'О враче';
-
-  @override
-  String get spokenLanguages => 'Языки приёма';
 
   @override
   String get doctorServices => 'Услуги этого врача';
@@ -438,9 +389,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get selectService => 'Выбрать услугу';
 
   @override
-  String get selectionSummary => 'Ваш выбор';
-
-  @override
   String get noPromotions => 'Сейчас нет активных программ';
 
   @override
@@ -459,9 +407,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get promotionalIllustration => 'Иллюстрация программы клиники';
 
   @override
-  String get filterSpecialty => 'Специальность';
-
-  @override
   String get relatedServices => 'Услуги по направлению';
 
   @override
@@ -469,12 +414,6 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get moreDetails => 'Подробнее';
-
-  @override
-  String get selectedClinic => 'Ваша клиника';
-
-  @override
-  String get resetFilters => 'Сбросить фильтры';
 
   @override
   String greeting(String name) {
@@ -808,9 +747,6 @@ class AppLocalizationsRu extends AppLocalizations {
       'Онлайн-запись, медицинские документы и семейный профиль для пациентов клиники.';
 
   @override
-  String get settingsSaved => 'Сохранено';
-
-  @override
   String get upcoming => 'Предстоящие';
 
   @override
@@ -886,4 +822,19 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get gotIt => 'Понятно';
+
+  @override
+  String get themeTitle => 'Оформление';
+
+  @override
+  String get themeSystem => 'Системная';
+
+  @override
+  String get themeLight => 'Светлая';
+
+  @override
+  String get themeDark => 'Тёмная';
+
+  @override
+  String get documentsShort => 'Документы';
 }

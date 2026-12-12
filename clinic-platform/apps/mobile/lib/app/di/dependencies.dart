@@ -49,6 +49,7 @@ import '../../features/authentication/domain/repositories/profile_repository.dar
 import '../../features/authentication/domain/usecases/auth_actions.dart';
 import '../../features/authentication/presentation/bloc/auth_cubit.dart';
 import '../../features/settings/presentation/bloc/locale_cubit.dart';
+import '../../features/settings/presentation/bloc/theme_cubit.dart';
 import '../../features/doctors/data/repositories/api_doctor_repository.dart';
 import '../../features/doctors/domain/usecases/load_doctors.dart';
 import '../../features/doctors/presentation/bloc/doctors_cubit.dart';
@@ -132,6 +133,7 @@ Future<GetIt> configureDependencies(AppConfig config) async {
     ),
   );
   di.registerSingleton<LocaleCubit>(LocaleCubit(di<Preferences>()));
+  di.registerSingleton<ThemeCubit>(ThemeCubit(di<Preferences>()));
   di.registerSingleton<LoadDoctors>(
     LoadDoctors(ApiDoctorRepository(di<ApiClient>())),
   );

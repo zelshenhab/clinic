@@ -16,7 +16,10 @@ class ProfilePage extends StatelessWidget {
     final t = AppLocalizations.of(context)!;
     return BlocBuilder<AuthCubit, AuthState>(
       builder: (context, state) => ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        padding: scrollInsets(
+          context,
+          const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        ),
         children: [
           Text(t.profile, style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 20),
@@ -208,10 +211,10 @@ class _MenuItem extends StatelessWidget {
         contentPadding: EdgeInsets.zero,
         leading: AppIconTile(icon: icon, tone: tone, size: 40),
         title: Text(title),
-        trailing: const Icon(
+        trailing: Icon(
           PhosphorIconsBold.caretRight,
           size: 16,
-          color: AppColors.secondary,
+          color: context.palette.secondary,
         ),
         onTap: onTap,
       ),

@@ -81,7 +81,8 @@ class _AppointmentActionsState extends State<AppointmentActions> {
       if (mounted) {
         await context.read<AppointmentsCubit>().load(a.clinicId);
       }
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted) setState(() => failure = e.kind);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -94,35 +95,42 @@ class _AppointmentActionsState extends State<AppointmentActions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                onPressed: busy ? null : () => act(true),
-                child: _ButtonLabel(label: t.rescheduleAppointment),
+        LayoutBuilder(
+          builder: (context, box) {
+            final reschedule = OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  foregroundColor: AppColors.danger,
-                  side: BorderSide(
-                    color: AppColors.danger.withValues(alpha: .35),
-                    width: 1.4,
-                  ),
-                ),
-                onPressed: busy ? null : () => act(false),
-                child: _ButtonLabel(label: t.cancelAppointment),
+              onPressed: busy ? null : () => act(true),
+              child: _ButtonLabel(label: t.rescheduleAppointment),
+            );
+            final cancel = TextButton(
+              style: TextButton.styleFrom(
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                foregroundColor: AppColors.danger,
               ),
-            ),
-          ],
+              onPressed: busy ? null : () => act(false),
+              child: _ButtonLabel(label: t.cancelAppointment),
+            );
+            // Side by side when both labels fit; stacked on narrow screens or
+            // large text so neither label gets cut off.
+            final scale = MediaQuery.textScalerOf(context).scale(1);
+            if (box.maxWidth / scale < 300) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [reschedule, cancel],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: reschedule),
+                const SizedBox(width: 4),
+                cancel,
+              ],
+            );
+          },
         ),
         if (failure != null)
           Padding(
@@ -201,7 +209,8 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
         token,
       );
       if (mounted) setState(() => slots = result);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted && e.kind != FailureKind.cancelled) {
         setState(() => failure = e.kind);
       }
@@ -240,7 +249,7 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTone.amber.background,
+                  color: AppTone.amber.bg(context),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Row(
@@ -248,14 +257,14 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
                     Icon(
                       PhosphorIconsBold.clockCountdown,
                       size: 18,
-                      color: AppTone.amber.foreground,
+                      color: AppTone.amber.fg(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         t.noticeMinutes(widget.minutes),
-                        style: const TextStyle(
-                          color: AppColors.text,
+                        style: TextStyle(
+                          color: context.palette.text,
                           fontWeight: FontWeight.w600,
                           fontSize: 13,
                         ),
@@ -371,7 +380,8 @@ class _RescheduleDialogState extends State<RescheduleDialog> {
                       selected!,
                     );
                     if (context.mounted) Navigator.pop(context, true);
-                  } on AppException catch (e) {
+                  } catch (error) {
+                    final e = AppException.from(error);
                     if (mounted) {
                       setState(() => failure = e.kind);
                       if (e.kind == FailureKind.bookingConflict) {

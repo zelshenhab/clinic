@@ -48,6 +48,7 @@ import 'package:clinic_mobile/features/clinic_selection/domain/usecases/load_cli
 import 'package:clinic_mobile/features/authentication/presentation/bloc/auth_cubit.dart';
 import 'package:clinic_mobile/features/authentication/domain/usecases/auth_actions.dart';
 import 'package:clinic_mobile/features/settings/presentation/bloc/locale_cubit.dart';
+import 'package:clinic_mobile/features/settings/presentation/bloc/theme_cubit.dart';
 import 'support/fakes.dart';
 import 'support/catalog_fixtures.dart';
 
@@ -89,6 +90,7 @@ void main() {
       di.registerSingleton<ClinicCubit>(clinics);
       di.registerSingleton<AuthCubit>(auth);
       di.registerSingleton<LocaleCubit>(LocaleCubit(preferences));
+      di.registerSingleton<ThemeCubit>(ThemeCubit(preferences));
       di.registerSingleton<AppConfig>(
         const AppConfig(apiUrl: 'https://api.example.test'),
       );
@@ -167,7 +169,9 @@ void main() {
         );
         expect(
           surfaces.evaluate().any(
-            (e) => (e.widget as ColoredBox).color == AppColors.background,
+            (e) =>
+                (e.widget as ColoredBox).color ==
+                AppPalette.iosLight.background,
           ),
           true,
         );

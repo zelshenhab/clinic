@@ -18,6 +18,7 @@ import '../../domain/entities/appointment.dart';
 import '../../domain/repositories/booking_repository.dart';
 import '../../domain/repositories/patient_tools_repository.dart';
 import '../bloc/appointments_cubit.dart';
+import '../../../../core/widgets/motion.dart';
 import 'appointment_actions.dart';
 
 class AppointmentsPage extends StatefulWidget {
@@ -75,10 +76,14 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
             state.status != ListStatus.initial &&
             state.status != ListStatus.loading;
         return RefreshIndicator(
+          edgeOffset: MediaQuery.paddingOf(context).top,
           onRefresh: () =>
               context.read<AppointmentsCubit>().load(widget.clinicId),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            padding: scrollInsets(
+              context,
+              const EdgeInsets.fromLTRB(20, 12, 20, 24),
+            ),
             children: [
               Row(
                 children: [
@@ -136,15 +141,19 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                       )
               else
                 for (final (i, item) in shown.indexed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 14),
-                    child: _AppointmentCard(
-                      appointment: item,
-                      highlight: !history && i == 0,
-                      timezone: widget.timezone,
-                      clinic: widget.clinic,
-                      tools: widget.tools,
-                      booking: widget.booking,
+                  AppEntrance(
+                    key: ValueKey(item.id),
+                    index: i,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _AppointmentCard(
+                        appointment: item,
+                        highlight: !history && i == 0,
+                        timezone: widget.timezone,
+                        clinic: widget.clinic,
+                        tools: widget.tools,
+                        booking: widget.booking,
+                      ),
                     ),
                   ),
               const SizedBox(height: 8),
@@ -162,10 +171,10 @@ class _AppointmentsPageState extends State<AppointmentsPage> {
                   ),
                   title: Text(t.waitlist),
                   subtitle: Text(t.waitlistShort),
-                  trailing: const Icon(
+                  trailing: Icon(
                     PhosphorIconsBold.caretRight,
                     size: 16,
-                    color: AppColors.secondary,
+                    color: context.palette.secondary,
                   ),
                   onTap: () => context.push('/waitlist'),
                 ),
@@ -206,23 +215,30 @@ class _Tabs extends StatelessWidget {
               height: 42,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? Colors.white : Colors.transparent,
+                color: selected ? context.palette.surface : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: selected
                     ? [
                         BoxShadow(
-                          color: AppColors.darkBlue.withValues(alpha: .08),
+                          color: context.palette.shadow,
                           blurRadius: 10,
                           offset: const Offset(0, 3),
                         ),
                       ]
                     : null,
               ),
-              child: Text(
-                count == null ? label : '$label · $count',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: selected ? AppColors.text : AppColors.secondary,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  count == null ? label : '$label · $count',
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: selected
+                        ? context.palette.text
+                        : context.palette.secondary,
+                  ),
                 ),
               ),
             ),
@@ -234,7 +250,7 @@ class _Tabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: AppColors.border.withValues(alpha: .6),
+        color: context.palette.border.withValues(alpha: .6),
         borderRadius: BorderRadius.circular(15),
       ),
       child: Row(
@@ -358,16 +374,21 @@ class _AppointmentCard extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            alignment: WrapAlignment.spaceBetween,
                             children: [
                               Text(
                                 DateFormat('HH:mm').format(time),
                                 style: Theme.of(context).textTheme.titleLarge
                                     ?.copyWith(
-                                      color: muted ? AppColors.secondary : null,
+                                      color: muted
+                                          ? context.palette.secondary
+                                          : null,
                                     ),
                               ),
-                              const Spacer(),
                               AppBadge(label: statusLabel, tone: statusTone),
                             ],
                           ),
@@ -467,7 +488,7 @@ class _DateBlock extends StatelessWidget {
       width: 64,
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: tone.background,
+        color: tone.bg(context),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -477,7 +498,7 @@ class _DateBlock extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w800,
-              color: tone.foreground,
+              color: tone.fg(context),
             ),
           ),
           Text(
@@ -486,15 +507,15 @@ class _DateBlock extends StatelessWidget {
               fontSize: 24,
               height: 1.15,
               fontWeight: FontWeight.w800,
-              color: muted ? AppColors.secondary : AppColors.text,
+              color: muted ? context.palette.secondary : context.palette.text,
             ),
           ),
           Text(
             DateFormat('MMM', locale).format(time).replaceAll('.', ''),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.secondary,
+              color: context.palette.secondary,
             ),
           ),
         ],

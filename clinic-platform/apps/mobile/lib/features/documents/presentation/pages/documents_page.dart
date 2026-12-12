@@ -12,6 +12,7 @@ import '../../../../core/widgets/app_components.dart';
 import '../../domain/entities/medical_document.dart';
 import '../../domain/repositories/documents_repository.dart';
 import '../../../../core/theme/medical_icons.dart';
+import '../../../../core/widgets/motion.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 
 MedicalIcon documentVisual(DocumentKind kind) => switch (kind) {
@@ -87,7 +88,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
     try {
       final data = await widget.documents.list(widget.clinicId, token);
       if (mounted && current == request) setState(() => items = data);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted && current == request && e.kind != FailureKind.cancelled) {
         setState(() => failure = e.kind);
       }
@@ -109,7 +111,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
       await widget.opener.open(
         await widget.documents.link(widget.clinicId, document.id),
       );
-    } on AppException {
+    } catch (error) {
+      AppException.from(error);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -153,33 +156,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTone.teal.background,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Row(
-                children: [
-                  AppIconTile(
-                    icon: PhosphorIconsDuotone.folderSimpleUser,
-                    tone: AppTone(Colors.white, AppTone.teal.foreground),
-                    size: 48,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      t.documentsIntro,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            AppPageIntro(t.documentsIntro),
             const SizedBox(height: 16),
             if (people.isNotEmpty) ...[
               Wrap(
@@ -212,25 +189,29 @@ class _DocumentsPageState extends State<DocumentsPage> {
               AppEmptyState(
                 title: t.noDocuments,
                 icon: PhosphorIconsDuotone.fileText,
+                tone: AppTone.teal,
               ),
             for (final month in months.entries) ...[
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 12, 4, 10),
                 child: Text(
                   month.key.toUpperCase(),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: AppColors.secondary),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: context.palette.secondary,
+                  ),
                 ),
               ),
               for (final d in month.value)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: _DocumentCard(
-                    document: d,
-                    zone: zone,
-                    opening: opening == d.id,
-                    onOpen: opening == null ? () => open(d) : null,
+                AppEntrance(
+                  index: month.value.indexOf(d),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: _DocumentCard(
+                      document: d,
+                      zone: zone,
+                      opening: opening == d.id,
+                      onOpen: opening == null ? () => open(d) : null,
+                    ),
                   ),
                 ),
             ],
@@ -258,90 +239,92 @@ class _DocumentCard extends StatelessWidget {
         locale = Localizations.localeOf(context).languageCode,
         d = document,
         visual = documentVisual(d.kind);
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIconTile(icon: visual.icon, tone: visual.tone, size: 48),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      d.title,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        AppBadge(
-                          label: documentKindLabel(t, d.kind),
-                          tone: visual.tone,
-                        ),
-                        if (d.familyMemberName != null)
+    return AppPressScale(
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppIconTile(icon: visual.icon, tone: visual.tone, size: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        d.title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
                           AppBadge(
-                            label: d.familyMemberName!,
-                            tone: AppTone.pink,
+                            label: documentKindLabel(t, d.kind),
+                            tone: visual.tone,
                           ),
+                          if (d.familyMemberName != null)
+                            AppBadge(
+                              label: d.familyMemberName!,
+                              tone: AppTone.pink,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      AppMeta(
+                        icon: PhosphorIconsBold.calendarBlank,
+                        label: DateFormat(
+                          'd MMMM y',
+                          locale,
+                        ).format(tz.TZDateTime.from(d.createdAt, zone)),
+                      ),
+                      if (d.doctorName.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        AppMeta(
+                          icon: PhosphorIconsBold.stethoscope,
+                          label: localized(d.doctorName, locale),
+                        ),
                       ],
-                    ),
-                    const SizedBox(height: 8),
-                    AppMeta(
-                      icon: PhosphorIconsBold.calendarBlank,
-                      label: DateFormat(
-                        'd MMMM y',
-                        locale,
-                      ).format(tz.TZDateTime.from(d.createdAt, zone)),
-                    ),
-                    if (d.doctorName.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       AppMeta(
-                        icon: PhosphorIconsBold.stethoscope,
-                        label: localized(d.doctorName, locale),
+                        icon: d.mimeType == 'application/pdf'
+                            ? PhosphorIconsBold.filePdf
+                            : PhosphorIconsBold.fileImage,
+                        label: d.fileName,
                       ),
                     ],
-                    const SizedBox(height: 4),
-                    AppMeta(
-                      icon: d.mimeType == 'application/pdf'
-                          ? PhosphorIconsBold.filePdf
-                          : PhosphorIconsBold.fileImage,
-                      label: d.fileName,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              opening
-                  ? const Padding(
-                      padding: EdgeInsets.all(10),
-                      child: SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                const SizedBox(width: 8),
+                opening
+                    ? const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: t.openDocument,
+                        onPressed: onOpen,
+                        style: IconButton.styleFrom(
+                          backgroundColor: context.palette.primarySoft,
+                          foregroundColor: context.palette.primary,
+                        ),
+                        icon: const Icon(
+                          PhosphorIconsBold.downloadSimple,
+                          size: 20,
+                        ),
                       ),
-                    )
-                  : IconButton(
-                      tooltip: t.openDocument,
-                      onPressed: onOpen,
-                      style: IconButton.styleFrom(
-                        backgroundColor: AppColors.lightBlue,
-                        foregroundColor: AppColors.blue,
-                      ),
-                      icon: const Icon(
-                        PhosphorIconsBold.downloadSimple,
-                        size: 20,
-                      ),
-                    ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

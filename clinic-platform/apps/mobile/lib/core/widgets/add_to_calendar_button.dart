@@ -19,7 +19,8 @@ class AddToCalendarButton extends StatelessWidget {
     onPressed: () async {
       try {
         await calendar.add(entry);
-      } on AppException {
+      } catch (error) {
+        AppException.from(error);
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

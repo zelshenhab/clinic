@@ -43,7 +43,7 @@ class _SkeletonCard extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: AppColors.border,
+        color: context.palette.border,
         borderRadius: BorderRadius.circular(8),
       ),
     );
@@ -51,9 +51,9 @@ class _SkeletonCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.palette.surface,
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(color: AppColors.border.withValues(alpha: .7)),
+        border: Border.all(color: context.palette.border.withValues(alpha: .7)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,7 +62,7 @@ class _SkeletonCard extends StatelessWidget {
             width: 52,
             height: 52,
             decoration: BoxDecoration(
-              color: AppColors.border,
+              color: context.palette.border,
               borderRadius: BorderRadius.circular(16),
             ),
           ),

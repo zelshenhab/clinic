@@ -9,6 +9,7 @@ import '../../../../core/widgets/app_components.dart';
 import '../../../../core/theme/medical_icons.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../domain/entities/family_member.dart';
+import '../../../../core/widgets/motion.dart';
 import '../../domain/repositories/family_repository.dart';
 
 String relationshipLabel(AppLocalizations t, FamilyRelationship value) =>
@@ -83,7 +84,8 @@ class _FamilyPageState extends State<FamilyPage> {
     try {
       final data = await widget.family.list(token);
       if (mounted && current == request) setState(() => members = data);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted && current == request && e.kind != FailureKind.cancelled) {
         setState(() => failure = e.kind);
       }
@@ -119,7 +121,8 @@ class _FamilyPageState extends State<FamilyPage> {
     }
     try {
       await widget.family.remove(member.id);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted) {
         ScaffoldMessenger.of(
           context,
@@ -140,33 +143,7 @@ class _FamilyPageState extends State<FamilyPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTone.pink.background,
-                borderRadius: BorderRadius.circular(AppRadius.card),
-              ),
-              child: Row(
-                children: [
-                  AppIconTile(
-                    icon: PhosphorIconsDuotone.usersThree,
-                    tone: AppTone(Colors.white, AppTone.pink.foreground),
-                    size: 48,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      t.familyMembersHelp,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w600,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            AppPageIntro(t.familyMembersHelp),
             const SizedBox(height: 20),
             if (loading)
               const Padding(
@@ -180,15 +157,20 @@ class _FamilyPageState extends State<FamilyPage> {
                 title: t.noFamilyMembers,
                 body: t.familyEmptyBody,
                 icon: PhosphorIconsDuotone.usersThree,
+                tone: AppTone.pink,
               ),
             for (final m in members)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: _MemberCard(
-                  member: m,
-                  locale: locale,
-                  onEdit: () => edit(m),
-                  onRemove: () => remove(m),
+              AppEntrance(
+                key: ValueKey(m.id),
+                index: members.indexOf(m),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _MemberCard(
+                    member: m,
+                    locale: locale,
+                    onEdit: () => edit(m),
+                    onRemove: () => remove(m),
+                  ),
                 ),
               ),
             const SizedBox(height: 8),
@@ -225,102 +207,104 @@ class _MemberCard extends StatelessWidget {
             .take(2)
             .map((p) => p.characters.first.toUpperCase())
             .join();
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.card),
-        onTap: onEdit,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: visual.tone.background,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  initials,
-                  style: TextStyle(
-                    color: visual.tone.foreground,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
+    return AppPressScale(
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          onTap: onEdit,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 4, 14),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: visual.tone.bg(context),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    initials,
+                    style: TextStyle(
+                      color: visual.tone.fg(context),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      member.fullName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        AppBadge(
-                          label: relationshipLabel(t, member.relationship),
-                          tone: visual.tone,
-                        ),
-                        if (member.dateOfBirth != null)
-                          AppMeta(
-                            icon: PhosphorIconsBold.cake,
-                            label:
-                                '${t.yearsOld(_age(member.dateOfBirth!))} · ${DateFormat('d MMM y', locale).format(member.dateOfBirth!)}',
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        member.fullName,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          AppBadge(
+                            label: relationshipLabel(t, member.relationship),
+                            tone: visual.tone,
                           ),
-                      ],
+                          if (member.dateOfBirth != null)
+                            AppMeta(
+                              icon: PhosphorIconsBold.cake,
+                              label:
+                                  '${t.yearsOld(_age(member.dateOfBirth!))} · ${DateFormat('d MMM y', locale).format(member.dateOfBirth!)}',
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<bool>(
+                  icon: Icon(
+                    PhosphorIconsBold.dotsThreeVertical,
+                    color: context.palette.secondary,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  onSelected: (remove) => remove ? onRemove() : onEdit(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: false,
+                      child: Row(
+                        children: [
+                          const Icon(PhosphorIconsBold.pencilSimple, size: 18),
+                          const SizedBox(width: 10),
+                          Text(t.edit),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: true,
+                      child: Row(
+                        children: [
+                          const Icon(
+                            PhosphorIconsBold.trash,
+                            size: 18,
+                            color: AppColors.danger,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            t.removeFamilyMember,
+                            style: const TextStyle(color: AppColors.danger),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
-              ),
-              PopupMenuButton<bool>(
-                icon: const Icon(
-                  PhosphorIconsBold.dotsThreeVertical,
-                  color: AppColors.secondary,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                onSelected: (remove) => remove ? onRemove() : onEdit(),
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: false,
-                    child: Row(
-                      children: [
-                        const Icon(PhosphorIconsBold.pencilSimple, size: 18),
-                        const SizedBox(width: 10),
-                        Text(t.edit),
-                      ],
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: true,
-                    child: Row(
-                      children: [
-                        const Icon(
-                          PhosphorIconsBold.trash,
-                          size: 18,
-                          color: AppColors.danger,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          t.removeFamilyMember,
-                          style: const TextStyle(color: AppColors.danger),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -365,7 +349,8 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
         await widget.family.update(member.id, name.text, relationship, birth);
       }
       if (mounted) Navigator.pop(context, true);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (mounted) setState(() => failure = e.kind);
     } finally {
       if (mounted) setState(() => busy = false);
@@ -416,7 +401,7 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
                       size: 18,
                       color: relationship == r
                           ? Colors.white
-                          : relationshipVisual(r).tone.foreground,
+                          : relationshipVisual(r).tone.fg(context),
                     ),
                     showCheckmark: false,
                     label: Text(relationshipLabel(t, r)),
@@ -448,9 +433,9 @@ class _FamilyMemberFormState extends State<FamilyMemberForm> {
               child: InputDecorator(
                 decoration: InputDecoration(
                   labelText: t.dateOfBirthOptional,
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     PhosphorIconsBold.cake,
-                    color: AppColors.secondary,
+                    color: context.palette.secondary,
                   ),
                   suffixIcon: birth == null
                       ? null

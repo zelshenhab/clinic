@@ -40,9 +40,9 @@ class AuthHero extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     PhosphorIconsBold.heartbeat,
-                    color: AppColors.blue,
+                    color: context.palette.primary,
                     size: 28,
                   ),
                 ),
@@ -78,18 +78,18 @@ class AuthNotice extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: tone.background,
+      color: tone.bg(context),
       borderRadius: BorderRadius.circular(16),
     ),
     child: Row(
       children: [
-        PhosphorIcon(icon, color: tone.foreground, size: 22),
+        PhosphorIcon(icon, color: tone.fg(context), size: 22),
         const SizedBox(width: 10),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              color: AppColors.text,
+            style: TextStyle(
+              color: context.palette.text,
               fontWeight: FontWeight.w600,
               height: 1.35,
             ),
@@ -127,7 +127,7 @@ class EsiaButton extends StatelessWidget {
           child: OutlinedButton(
             style: OutlinedButton.styleFrom(
               foregroundColor: blue,
-              backgroundColor: Colors.white,
+              backgroundColor: context.palette.surface,
               side: const BorderSide(color: blue, width: 1.4),
             ),
             onPressed: () => showModalBottomSheet<void>(
@@ -177,7 +177,7 @@ class EsiaButton extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: AppTone.amber.background,
+                    color: AppTone.amber.bg(context),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -185,7 +185,7 @@ class EsiaButton extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
-                      color: AppTone.amber.foreground,
+                      color: AppTone.amber.fg(context),
                     ),
                   ),
                 ),

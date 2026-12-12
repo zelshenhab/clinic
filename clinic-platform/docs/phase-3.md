@@ -28,8 +28,8 @@ The updated [catalog.sql](../supabase/seeds/catalog.sql) uses deterministic UUID
 
 | Clinic | Doctors | Specialties | Services | Promotions |
 | --- | ---: | ---: | ---: | ---: |
-| Millennium Medical Center | 10 | 8 | 20 | 4 |
-| Nova Health Clinic | 9 | 7 | 18 | 4 |
+| Evadent | 10 | 8 | 20 | 4 |
+| Mayaclinic | 9 | 7 | 18 | 4 |
 
 Names, addresses, phone numbers and qualifications are fictional. Descriptions are Russian/English; prices vary by clinic/service; consultations and diagnostics have stored durations. Demo clinic hours are weekdays 09:00–18:00 and Saturday 10:00–15:00; recurring doctor schedules store a 13:00–14:00 break. Promotions run from 2026-01-01 to 2028-01-01, and disappear after expiry. Original SVG doctor/banner illustrations provide approved placeholders, with optional database image URLs supported. No real portrait, patient, OTP or authenticated demo identity was added.
 

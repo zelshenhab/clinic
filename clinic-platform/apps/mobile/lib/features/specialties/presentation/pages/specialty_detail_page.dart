@@ -28,24 +28,23 @@ class SpecialtyDetailPage extends StatelessWidget {
       title: t.specialties,
       load: (c, l) => c.get(clinicId, id, l),
       content: (data) {
-        final visual = specialtyVisual(data.specialty.icon);
+        final visual = specialtyVisual(
+          data.specialty.icon,
+          data.specialty.name,
+        );
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: visual.tone.background,
+                color: visual.tone.bg(context),
                 borderRadius: BorderRadius.circular(AppRadius.card),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppIconTile(
-                    icon: visual.icon,
-                    tone: AppTone(Colors.white, visual.tone.foreground),
-                    size: 64,
-                  ),
+                  AppIconTile(icon: visual.icon, tone: visual.tone, size: 64),
                   const SizedBox(height: 16),
                   Text(
                     localized(data.specialty.name, locale),
@@ -54,7 +53,7 @@ class SpecialtyDetailPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     localized(data.specialty.description, locale),
-                    style: const TextStyle(color: AppColors.text, height: 1.45),
+                    style: TextStyle(color: context.palette.text, height: 1.45),
                   ),
                   const SizedBox(height: 16),
                   AppButton(
@@ -74,6 +73,7 @@ class SpecialtyDetailPage extends StatelessWidget {
               AppEmptyState(
                 title: t.noDoctors,
                 icon: PhosphorIconsDuotone.stethoscope,
+                tone: AppTone.green,
               )
             else
               ...data.doctors.items.map(

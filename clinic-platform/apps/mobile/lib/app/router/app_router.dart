@@ -1,3 +1,4 @@
+import 'dart:ui' show ImageFilter;
 import '../../features/appointments/presentation/bloc/booking_flow_cubit.dart';
 import '../../features/appointments/domain/repositories/patient_tools_repository.dart';
 import '../../features/appointments/domain/repositories/booking_repository.dart';
@@ -29,6 +30,7 @@ import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../core/widgets/app_components.dart';
+import '../../core/widgets/liquid_glass.dart';
 import '../../features/clinic_selection/presentation/bloc/clinic_cubit.dart';
 import '../../features/clinic_selection/presentation/pages/clinic_selection_page.dart';
 import '../../features/authentication/presentation/bloc/auth_cubit.dart';
@@ -49,6 +51,8 @@ import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../../features/family/domain/repositories/family_repository.dart';
 import '../../features/family/presentation/pages/family_page.dart';
 import '../../features/documents/domain/repositories/documents_repository.dart';
+import '../../core/widgets/motion.dart';
+import '../../core/widgets/app_bottom_bar.dart';
 import '../../features/documents/presentation/pages/documents_page.dart';
 
 class RouterRefresh extends ChangeNotifier {
@@ -346,7 +350,7 @@ Page<void> _tabPage(GoRouterState state, Widget child) =>
       child: Builder(
         builder: (context) => ColoredBox(
           color: Theme.of(context).scaffoldBackgroundColor,
-          child: SizedBox.expand(child: child),
+          child: SizedBox.expand(child: AppEntrance(offset: 6, child: child)),
         ),
       ),
     );
@@ -396,7 +400,7 @@ class SplashPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.blue.withValues(alpha: .3),
+                      color: context.palette.primary.withValues(alpha: .3),
                       blurRadius: 30,
                       offset: const Offset(0, 14),
                     ),
@@ -439,9 +443,16 @@ class ApplicationShell extends StatelessWidget {
     final routes = ['/home', '/doctors', '/appointments', '/profile'];
     final clinic = context.watch<ClinicCubit>().state.selected;
     final locale = Localizations.localeOf(context).languageCode;
+    final glass = context.useGlass;
     return Scaffold(
+      // iPhone: content scrolls under a frosted header and a floating glass
+      // tab bar (iOS 26 Liquid Glass).
+      extendBody: glass,
+      extendBodyBehindAppBar: glass,
       appBar: AppBar(
         toolbarHeight: 68,
+        backgroundColor: glass ? Colors.transparent : null,
+        flexibleSpace: glass ? const _FrostedHeader() : null,
         title: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () => context.go('/clinics'),
@@ -452,9 +463,9 @@ class ApplicationShell extends StatelessWidget {
                 height: 44,
                 padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.palette.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.palette.border),
                 ),
                 child: CatalogImage(
                   url: clinic?.logoUrl,
@@ -480,20 +491,20 @@ class ApplicationShell extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           PhosphorIconsBold.caretDown,
                           size: 14,
-                          color: AppColors.secondary,
+                          color: context.palette.secondary,
                         ),
                       ],
                     ),
                     if (clinic != null)
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             PhosphorIconsFill.mapPin,
                             size: 12,
-                            color: AppColors.blue,
+                            color: context.palette.primary,
                           ),
                           const SizedBox(width: 4),
                           Expanded(
@@ -528,6 +539,8 @@ class ApplicationShell extends StatelessWidget {
         ],
       ),
       body: SafeArea(
+        top: !glass,
+        bottom: !glass,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 620),
@@ -535,28 +548,28 @@ class ApplicationShell extends StatelessWidget {
           ),
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: routes.contains(path) ? routes.indexOf(path) : 0,
-        onDestinationSelected: (index) => context.go(routes[index]),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(PhosphorIconsRegular.house),
-            selectedIcon: const Icon(PhosphorIconsFill.house),
+      bottomNavigationBar: AppBottomBar(
+        selected: routes.contains(path) ? routes.indexOf(path) : 0,
+        onSelect: (index) => context.go(routes[index]),
+        items: [
+          AppBottomBarItem(
+            icon: PhosphorIconsRegular.house,
+            selectedIcon: PhosphorIconsFill.house,
             label: t.home,
           ),
-          NavigationDestination(
-            icon: const Icon(PhosphorIconsRegular.stethoscope),
-            selectedIcon: const Icon(PhosphorIconsFill.stethoscope),
+          AppBottomBarItem(
+            icon: PhosphorIconsRegular.stethoscope,
+            selectedIcon: PhosphorIconsFill.stethoscope,
             label: t.doctors,
           ),
-          NavigationDestination(
-            icon: const Icon(PhosphorIconsRegular.calendarDots),
-            selectedIcon: const Icon(PhosphorIconsFill.calendarDots),
+          AppBottomBarItem(
+            icon: PhosphorIconsRegular.calendarDots,
+            selectedIcon: PhosphorIconsFill.calendarDots,
             label: t.appointments,
           ),
-          NavigationDestination(
-            icon: const Icon(PhosphorIconsRegular.userCircle),
-            selectedIcon: const Icon(PhosphorIconsFill.userCircle),
+          AppBottomBarItem(
+            icon: PhosphorIconsRegular.userCircle,
+            selectedIcon: PhosphorIconsFill.userCircle,
             label: t.profile,
           ),
         ],
@@ -575,17 +588,43 @@ class _BarButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onPressed;
   @override
-  Widget build(BuildContext context) => IconButton(
-    tooltip: tooltip,
-    onPressed: onPressed,
-    style: IconButton.styleFrom(
-      backgroundColor: Colors.white,
-      fixedSize: const Size(44, 44),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
+  Widget build(BuildContext context) => context.useGlass
+      ? GlassIconButton(icon: icon, tooltip: tooltip, onPressed: onPressed)
+      : IconButton(
+          tooltip: tooltip,
+          onPressed: onPressed,
+          style: IconButton.styleFrom(
+            backgroundColor: context.palette.surface,
+            fixedSize: const Size(44, 44),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(color: context.palette.border),
+            ),
+          ),
+          icon: Icon(icon, size: 21),
+        );
+}
+
+/// Frosted strip behind the iPhone header so content blurs as it scrolls under.
+class _FrostedHeader extends StatelessWidget {
+  const _FrostedHeader();
+  @override
+  Widget build(BuildContext context) {
+    final bg = context.palette.background;
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [bg.withValues(alpha: .94), bg.withValues(alpha: .72)],
+            ),
+          ),
+          child: const SizedBox.expand(),
+        ),
       ),
-    ),
-    icon: Icon(icon, size: 21),
-  );
+    );
+  }
 }

@@ -18,7 +18,7 @@ class AppDayChip extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final foreground = selected ? Colors.white : AppColors.text;
+    final foreground = selected ? Colors.white : context.palette.text;
     return Semantics(
       selected: selected,
       button: true,
@@ -29,15 +29,17 @@ class AppDayChip extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           width: 58,
           decoration: BoxDecoration(
-            color: selected ? AppColors.blue : Colors.white,
+            color: selected ? context.palette.primary : context.palette.surface,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: selected ? AppColors.blue : AppColors.border,
+              color: selected
+                  ? context.palette.primary
+                  : context.palette.border,
             ),
             boxShadow: selected
                 ? [
                     BoxShadow(
-                      color: AppColors.blue.withValues(alpha: .25),
+                      color: context.palette.primary.withValues(alpha: .25),
                       blurRadius: 12,
                       offset: const Offset(0, 6),
                     ),
@@ -54,7 +56,7 @@ class AppDayChip extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: selected
                       ? Colors.white.withValues(alpha: .85)
-                      : AppColors.secondary,
+                      : context.palette.secondary,
                 ),
               ),
               const SizedBox(height: 2),
@@ -73,7 +75,7 @@ class AppDayChip extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                   color: selected
                       ? Colors.white.withValues(alpha: .85)
-                      : AppColors.secondary,
+                      : context.palette.secondary,
                 ),
               ),
             ],
@@ -96,15 +98,15 @@ class AppCalendarChip extends StatelessWidget {
       width: 84,
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: AppColors.lightBlue,
+        color: context.palette.primarySoft,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
+          Icon(
             PhosphorIconsBold.calendarPlus,
-            color: AppColors.blue,
+            color: context.palette.primary,
             size: 20,
           ),
           const SizedBox(height: 4),
@@ -112,10 +114,10 @@ class AppCalendarChip extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             maxLines: 2,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.blue,
+              color: context.palette.primary,
             ),
           ),
         ],
@@ -146,10 +148,10 @@ class AppSlotChip extends StatelessWidget {
         height: 46,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? AppColors.blue : Colors.white,
+          color: selected ? context.palette.primary : context.palette.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppColors.blue : AppColors.border,
+            color: selected ? context.palette.primary : context.palette.border,
             width: 1.2,
           ),
         ),
@@ -158,7 +160,7 @@ class AppSlotChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
-            color: selected ? Colors.white : AppColors.text,
+            color: selected ? Colors.white : context.palette.text,
           ),
         ),
       ),

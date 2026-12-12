@@ -19,7 +19,8 @@ class ContactButton extends StatelessWidget {
         onPressed: () async {
           try {
             await context.read<ContactClinic>().call(phone);
-          } on AppException {
+          } catch (error) {
+            AppException.from(error);
             if (context.mounted) {
               ScaffoldMessenger.of(
                 context,

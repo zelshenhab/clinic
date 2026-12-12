@@ -31,8 +31,9 @@ class CatalogImage extends StatelessWidget {
             : CachedNetworkImage(
                 imageUrl: url!,
                 fit: BoxFit.cover,
-                memCacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
-                    .round(),
+                memCacheWidth: width.isFinite
+                    ? (width * MediaQuery.devicePixelRatioOf(context)).round()
+                    : null,
                 placeholder: (_, _) => fallback,
                 errorWidget: (_, _, _) => fallback,
               ),

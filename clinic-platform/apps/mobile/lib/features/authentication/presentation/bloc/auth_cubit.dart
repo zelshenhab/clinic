@@ -92,7 +92,8 @@ class AuthCubit extends Cubit<AuthState> {
         return;
       }
       await _loadProfile(identity, version);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (version == _version) {
         emit(AuthState(status: AuthStatus.error, failure: e.kind));
       }
@@ -114,7 +115,8 @@ class AuthCubit extends Cubit<AuthState> {
           ),
         );
       }
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (version == _version) {
         emit(
           AuthState(status: AuthStatus.error, phone: phone, failure: e.kind),
@@ -137,7 +139,8 @@ class AuthCubit extends Cubit<AuthState> {
     try {
       final identity = await actions.verify(previous.phone, code);
       if (version == _version) await _loadProfile(identity, version);
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (version == _version) {
         emit(
           AuthState(
@@ -165,7 +168,8 @@ class AuthCubit extends Cubit<AuthState> {
           profile: profile,
         ),
       );
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (version == _version) {
         emit(
           AuthState(
@@ -216,7 +220,8 @@ class AuthCubit extends Cubit<AuthState> {
           ),
         );
       }
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       if (version == _version) {
         emit(
           AuthState(
@@ -238,7 +243,8 @@ class AuthCubit extends Cubit<AuthState> {
       _version++;
       scope.invalidate();
       emit(const AuthState(status: AuthStatus.guest));
-    } on AppException catch (e) {
+    } catch (error) {
+      final e = AppException.from(error);
       emit(
         AuthState(
           status: AuthStatus.error,

@@ -53,12 +53,15 @@ class DoctorDetailPage extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      CatalogImage(
-                        url: data.doctor.photoUrl,
-                        asset: 'assets/images/doctor.svg',
-                        label: t.demoAvatar,
-                        height: 124,
-                        width: 104,
+                      Hero(
+                        tag: 'doctor-photo-${data.doctor.id}',
+                        child: CatalogImage(
+                          url: data.doctor.photoUrl,
+                          asset: 'assets/images/doctor.svg',
+                          label: t.demoAvatar,
+                          height: 124,
+                          width: 104,
+                        ),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
@@ -113,14 +116,15 @@ class DoctorDetailPage extends StatelessWidget {
                             rub(data.doctor.startingPrice!, locale),
                           ),
                         ),
-                      if (languages.isNotEmpty)
-                        _Stat(
-                          icon: PhosphorIconsDuotone.translate,
-                          tone: AppTone.violet,
-                          text: languages,
-                        ),
                     ],
                   ),
+                  if (languages.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    AppMeta(
+                      icon: PhosphorIconsBold.translate,
+                      label: languages,
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   AppButton(
                     label: t.bookAppointment,
@@ -130,51 +134,82 @@ class DoctorDetailPage extends StatelessWidget {
                 ],
               ),
             ),
-            for (final (title, icon, tone, text) in [
-              (
-                t.biography,
-                PhosphorIconsDuotone.identificationCard,
-                AppTone.teal,
-                data.biography,
-              ),
-              (
-                t.education,
-                PhosphorIconsDuotone.graduationCap,
-                AppTone.indigo,
-                data.education,
-              ),
-              (
-                t.qualifications,
-                PhosphorIconsDuotone.certificate,
-                AppTone.amber,
-                data.qualifications,
-              ),
-            ])
-              if (localized(text, locale).isNotEmpty)
-                Padding(
+            // One grouped "about" card instead of three separate boxes.
+            Builder(
+              builder: (context) {
+                final sections = [
+                  (
+                    t.biography,
+                    PhosphorIconsDuotone.identificationCard,
+                    AppTone.teal,
+                    localized(data.biography, locale),
+                  ),
+                  (
+                    t.education,
+                    PhosphorIconsDuotone.graduationCap,
+                    AppTone.indigo,
+                    localized(data.education, locale),
+                  ),
+                  (
+                    t.qualifications,
+                    PhosphorIconsDuotone.certificate,
+                    AppTone.amber,
+                    localized(data.qualifications, locale),
+                  ),
+                ].where((s) => s.$4.isNotEmpty).toList();
+                if (sections.isEmpty) return const SizedBox.shrink();
+                return Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: AppCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 6,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            AppIconTile(icon: icon, tone: tone, size: 36),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                title,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
+                        for (final (i, (title, icon, tone, text))
+                            in sections.indexed) ...[
+                          if (i > 0) const Divider(indent: 46),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                AppIconTile(icon: icon, tone: tone, size: 34),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        title,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        text,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodyLarge
+                                            ?.copyWith(height: 1.35),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(localized(text, locale)),
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                ),
+                );
+              },
+            ),
             const SizedBox(height: 14),
             AppCard(
               child: Row(
@@ -281,7 +316,7 @@ class _Stat extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: tone.background,
+          color: tone.bg(context),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -290,17 +325,17 @@ class _Stat extends StatelessWidget {
             PhosphorIcon(
               icon,
               size: 20,
-              color: tone.foreground,
-              duotoneSecondaryColor: tone.foreground,
+              color: tone.fg(context),
+              duotoneSecondaryColor: tone.fg(context),
               duotoneSecondaryOpacity: .3,
             ),
             const SizedBox(height: 6),
             Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.text,
+                color: context.palette.text,
               ),
             ),
           ],

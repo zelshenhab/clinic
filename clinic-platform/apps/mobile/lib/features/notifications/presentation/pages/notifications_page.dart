@@ -14,6 +14,7 @@ import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/catalog_format.dart';
 import '../../domain/entities/clinic_notification.dart';
+import '../../../../core/widgets/motion.dart';
 import '../bloc/notifications_cubit.dart';
 
 MedicalIcon notificationVisual(String kind) => switch (kind) {
@@ -64,12 +65,16 @@ class _NotificationsPageState extends State<NotificationsPage> {
         builder: (context, state) {
           final unread = state.items.where((n) => n.readAt == null).toList(),
               read = state.items.where((n) => n.readAt != null).toList();
-          Widget card(ClinicNotification n) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _NotificationCard(
-              notice: n,
-              clinicId: widget.clinicId,
-              tools: widget.tools,
+          Widget card(ClinicNotification n, int i) => AppEntrance(
+            key: ValueKey(n.id),
+            index: i,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: _NotificationCard(
+                notice: n,
+                clinicId: widget.clinicId,
+                tools: widget.tools,
+              ),
             ),
           );
           return RefreshIndicator(
@@ -94,15 +99,17 @@ class _NotificationsPageState extends State<NotificationsPage> {
                     title: t.noNotifications,
                     body: t.noNotificationsBody,
                     icon: PhosphorIconsDuotone.bellSimple,
+                    tone: AppTone.indigo,
                   )
                 else ...[
                   if (unread.isNotEmpty) ...[
                     _Section(label: t.newNotifications, count: unread.length),
-                    ...unread.map(card),
+                    for (final (i, n) in unread.indexed) card(n, i),
                   ],
                   if (read.isNotEmpty) ...[
                     _Section(label: t.earlierNotifications),
-                    ...read.map(card),
+                    for (final (i, n) in read.indexed)
+                      card(n, unread.length + i),
                   ],
                 ],
               ],
@@ -127,14 +134,14 @@ class _Section extends StatelessWidget {
           label.toUpperCase(),
           style: Theme.of(
             context,
-          ).textTheme.labelSmall?.copyWith(color: AppColors.secondary),
+          ).textTheme.labelSmall?.copyWith(color: context.palette.secondary),
         ),
         if (count != null) ...[
           const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
-              color: AppColors.blue,
+              color: context.palette.primary,
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
@@ -168,17 +175,21 @@ class _NotificationCard extends StatelessWidget {
         unread = notice.readAt == null;
     return Container(
       decoration: BoxDecoration(
-        color: unread ? Colors.white : Colors.white.withValues(alpha: .6),
+        color: unread
+            ? context.palette.surface
+            : context.palette.surface.withValues(alpha: .6),
         borderRadius: BorderRadius.circular(AppRadius.card),
-        border: Border.all(
-          color: unread
-              ? AppColors.blue.withValues(alpha: .25)
-              : AppColors.border.withValues(alpha: .7),
-        ),
-        boxShadow: unread
+        border: context.useGlass
+            ? null
+            : Border.all(
+                color: unread
+                    ? context.palette.primary.withValues(alpha: .25)
+                    : context.palette.border.withValues(alpha: .7),
+              ),
+        boxShadow: unread && !context.useGlass
             ? [
                 BoxShadow(
-                  color: AppColors.darkBlue.withValues(alpha: .05),
+                  color: context.palette.shadow,
                   blurRadius: 20,
                   offset: const Offset(0, 6),
                 ),
@@ -209,8 +220,8 @@ class _NotificationCard extends StatelessWidget {
                         width: 9,
                         height: 9,
                         margin: const EdgeInsets.only(top: 5, left: 8),
-                        decoration: const BoxDecoration(
-                          color: AppColors.blue,
+                        decoration: BoxDecoration(
+                          color: context.palette.primary,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -268,32 +279,43 @@ class _NotificationActionsState extends State<NotificationActions> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
+        Row(
           children: [
-            TextButton(
-              style: TextButton.styleFrom(
-                minimumSize: compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    minimumSize: compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                  ),
+                  onPressed: () => context.push(switch (n.kind) {
+                    'waitlist' => '/waitlist',
+                    'document' => '/documents',
+                    _ => '/appointments',
+                  }),
+                  iconAlignment: IconAlignment.end,
+                  icon: const PhosphorIcon(
+                    PhosphorIconsBold.arrowRight,
+                    size: 16,
+                  ),
+                  label: Text(
+                    switch (n.kind) {
+                      'waitlist' => t.waitlist,
+                      'document' => t.medicalDocuments,
+                      _ => t.appointments,
+                    },
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ),
-              onPressed: () => context.push(switch (n.kind) {
-                'waitlist' => '/waitlist',
-                'document' => '/documents',
-                _ => '/appointments',
-              }),
-              child: Text(switch (n.kind) {
-                'waitlist' => t.waitlist,
-                'document' => t.medicalDocuments,
-                _ => t.appointments,
-              }),
             ),
             if (n.readAt == null)
-              TextButton(
-                style: TextButton.styleFrom(
-                  minimumSize: compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  foregroundColor: AppColors.secondary,
-                ),
+              IconButton(
+                tooltip: t.markRead,
+                color: context.palette.secondary,
+                visualDensity: VisualDensity.compact,
                 onPressed: busy
                     ? null
                     : () async {
@@ -308,13 +330,19 @@ class _NotificationActionsState extends State<NotificationActions> {
                               widget.clinic,
                             );
                           }
-                        } on AppException catch (e) {
+                        } catch (error) {
+                          final e = AppException.from(error);
                           if (mounted) setState(() => failure = e.kind);
                         } finally {
                           if (mounted) setState(() => busy = false);
                         }
                       },
-                child: Text(t.markRead),
+                icon: busy
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const PhosphorIcon(PhosphorIconsBold.checks, size: 20),
               )
             else
               Padding(

@@ -136,16 +136,16 @@ class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
                       enabled: !busy,
                       decoration: InputDecoration(
                         labelText: t.dateOfBirthOptional,
-                        prefixIcon: const Icon(
+                        prefixIcon: Icon(
                           PhosphorIconsBold.cake,
                           size: 20,
-                          color: AppColors.secondary,
+                          color: context.palette.secondary,
                         ),
                         suffixIcon: dateOfBirth == null
-                            ? const Icon(
+                            ? Icon(
                                 PhosphorIconsBold.calendarBlank,
                                 size: 20,
-                                color: AppColors.secondary,
+                                color: context.palette.secondary,
                               )
                             : IconButton(
                                 tooltip: t.cancel,

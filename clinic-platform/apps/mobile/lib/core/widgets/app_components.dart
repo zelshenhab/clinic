@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_flutter/phosphor_flutter.dart';
 import '../theme/app_theme.dart';
+import 'liquid_glass.dart';
 import '../localization/app_localizations.dart';
 
 class AppButton extends StatelessWidget {
@@ -52,22 +53,29 @@ class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsets padding;
   @override
-  Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(AppRadius.card),
-      border: Border.all(color: AppColors.border.withValues(alpha: .7)),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.darkBlue.withValues(alpha: .05),
-          blurRadius: 24,
-          offset: const Offset(0, 8),
-        ),
-      ],
-    ),
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    // iPhone: flat grouped cells like the iOS system apps.
+    final ios = context.useGlass;
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(ios ? 22 : AppRadius.card),
+        border: ios ? null : Border.all(color: p.border.withValues(alpha: .7)),
+        boxShadow: ios
+            ? null
+            : [
+                BoxShadow(
+                  color: p.shadow.withValues(alpha: p.isDark ? .35 : .05),
+                  blurRadius: 24,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+      ),
+      child: child,
+    );
+  }
 }
 
 // Rounded colored square holding an icon; duotone icons get a tinted second layer.
@@ -77,27 +85,74 @@ class AppIconTile extends StatelessWidget {
     required this.icon,
     this.tone = AppTone.blue,
     this.size = 48,
+    this.vivid,
   });
   final IconData icon;
   final AppTone tone;
   final double size;
+
+  /// Glossy gradient tile. Defaults to vivid for tiles of 40px and larger;
+  /// small inline tiles stay soft so dense lists remain calm.
+  final bool? vivid;
+
   @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      color: tone.background,
-      borderRadius: BorderRadius.circular(size * .3),
-    ),
-    alignment: Alignment.center,
-    child: PhosphorIcon(
-      icon,
-      size: size * .54,
-      color: tone.foreground,
-      duotoneSecondaryColor: tone.foreground,
-      duotoneSecondaryOpacity: .28,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * .3);
+    if (!(vivid ?? size >= 40)) {
+      return Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: tone.bg(context),
+          borderRadius: radius,
+        ),
+        alignment: Alignment.center,
+        child: PhosphorIcon(
+          icon,
+          size: size * .54,
+          color: tone.fg(context),
+          duotoneSecondaryColor: tone.fg(context),
+          duotoneSecondaryOpacity: .28,
+        ),
+      );
+    }
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: tone.gradient,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: tone.color.withValues(alpha: .30),
+            blurRadius: size * .32,
+            offset: Offset(0, size * .12),
+          ),
+        ],
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: Colors.white.withValues(alpha: .18)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.white.withValues(alpha: .22),
+            Colors.white.withValues(alpha: 0),
+          ],
+          stops: const [0, .5],
+        ),
+      ),
+      alignment: Alignment.center,
+      child: PhosphorIcon(
+        icon,
+        size: size * .52,
+        color: context.palette.surface,
+        duotoneSecondaryColor: Colors.white,
+        duotoneSecondaryOpacity: .42,
+      ),
+    );
+  }
 }
 
 class AppBadge extends StatelessWidget {
@@ -108,7 +163,7 @@ class AppBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
     decoration: BoxDecoration(
-      color: tone.background,
+      color: tone.bg(context),
       borderRadius: BorderRadius.circular(999),
     ),
     child: Text(
@@ -116,7 +171,7 @@ class AppBadge extends StatelessWidget {
       style: TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: tone.foreground,
+        color: tone.fg(context),
       ),
     ),
   );
@@ -130,7 +185,7 @@ class AppMeta extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 15, color: AppColors.secondary),
+      Icon(icon, size: 15, color: context.palette.secondary),
       const SizedBox(width: 6),
       Flexible(
         child: Text(label, style: Theme.of(context).textTheme.bodySmall),
@@ -204,7 +259,7 @@ class AppTextField extends StatelessWidget {
       counterText: '',
       prefixIcon: icon == null
           ? null
-          : Icon(icon, size: 20, color: AppColors.secondary),
+          : Icon(icon, size: 20, color: context.palette.secondary),
     ),
     validator: validator,
     keyboardType: keyboardType,
@@ -241,15 +296,20 @@ class AppEmptyState extends StatelessWidget {
     required this.title,
     this.body,
     this.icon = PhosphorIconsDuotone.calendarBlank,
+    this.tone = AppTone.blue,
+    this.action,
   });
   final String title;
   final String? body;
   final IconData icon;
+  final AppTone tone;
+  final Widget? action;
   @override
-  Widget build(BuildContext context) => AppCard(
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
     child: Column(
       children: [
-        AppIconTile(icon: icon, size: 72),
+        AppEmptyArt(icon: icon, tone: tone),
         const SizedBox(height: 20),
         Text(
           title,
@@ -258,11 +318,78 @@ class AppEmptyState extends StatelessWidget {
         ),
         if (body != null) ...[
           const SizedBox(height: 8),
-          Text(body!, textAlign: TextAlign.center),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 300),
+            child: Text(
+              body!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: context.palette.secondary,
+                fontSize: 14,
+                height: 1.45,
+              ),
+            ),
+          ),
         ],
+        if (action != null) ...[const SizedBox(height: 20), action!],
       ],
     ),
   );
+}
+
+// Small illustration for empty states: the icon tile sits on two soft rings
+// with a few accent dots, so empty screens feel designed rather than blank.
+class AppEmptyArt extends StatelessWidget {
+  const AppEmptyArt({
+    super.key,
+    required this.icon,
+    this.tone = AppTone.blue,
+    this.size = 132,
+  });
+  final IconData icon;
+  final AppTone tone;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final soft = tone.bg(context);
+    Widget dot(double d, double opacity) => Container(
+      width: d,
+      height: d,
+      decoration: BoxDecoration(
+        color: tone.color.withValues(alpha: opacity),
+        shape: BoxShape.circle,
+      ),
+    );
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: soft.withValues(alpha: .45),
+              ),
+            ),
+            Container(
+              width: size * .74,
+              height: size * .74,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: soft),
+            ),
+            AppIconTile(icon: icon, tone: tone, size: size * .44),
+            Positioned(top: size * .1, right: size * .12, child: dot(10, .5)),
+            Positioned(
+              bottom: size * .16,
+              left: size * .06,
+              child: dot(7, .35),
+            ),
+            Positioned(top: size * .3, left: size * .02, child: dot(5, .25)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class AppScaffold extends StatelessWidget {
@@ -274,7 +401,29 @@ class AppScaffold extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: title == null
         ? null
-        : AppBar(title: Text(title!), actions: actions),
+        : AppBar(
+            title: Text(title!),
+            actions: actions == null
+                ? null
+                : [...actions!, if (context.useGlass) const SizedBox(width: 8)],
+            leadingWidth: context.useGlass ? 68 : null,
+            leading:
+                context.useGlass &&
+                    ModalRoute.of(context)!.impliesAppBarDismissal
+                ? Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 16),
+                    child: Center(
+                      child: GlassIconButton(
+                        icon: PhosphorIconsBold.caretLeft,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).backButtonTooltip,
+                        onPressed: () => Navigator.maybePop(context),
+                      ),
+                    ),
+                  )
+                : null,
+          ),
     body: SafeArea(
       child: Align(
         alignment: Alignment.topCenter,
@@ -311,3 +460,49 @@ Future<bool> confirmationDialog(
       ),
     ) ??
     false;
+
+/// List padding that also clears translucent bars drawn over the content
+/// (the iPhone glass header and tab bar). Zero extra elsewhere.
+EdgeInsets scrollInsets(BuildContext context, EdgeInsets base) {
+  final pad = MediaQuery.paddingOf(context);
+  return base.copyWith(
+    top: base.top + pad.top,
+    bottom: base.bottom + pad.bottom,
+  );
+}
+
+// Quiet explanatory line at the top of a page. Replaces tinted banners so the
+// page content, not the help text, carries the visual weight.
+class AppPageIntro extends StatelessWidget {
+  const AppPageIntro(this.text, {super.key, this.detail});
+  final String text;
+  final String? detail;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          text,
+          style: TextStyle(
+            color: context.palette.secondary,
+            fontSize: 14,
+            height: 1.45,
+          ),
+        ),
+        if (detail != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            detail!,
+            style: TextStyle(
+              color: context.palette.secondary.withValues(alpha: .8),
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}

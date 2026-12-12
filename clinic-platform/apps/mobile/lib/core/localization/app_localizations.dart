@@ -182,12 +182,6 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
-  /// No description provided for @language.
-  ///
-  /// In en, this message translates to:
-  /// **'App language'**
-  String get language;
-
   /// No description provided for @russian.
   ///
   /// In en, this message translates to:
@@ -230,18 +224,6 @@ abstract class AppLocalizations {
   /// **'No specialties have been added'**
   String get noSpecialties;
 
-  /// No description provided for @noAppointments.
-  ///
-  /// In en, this message translates to:
-  /// **'Your appointments will appear here'**
-  String get noAppointments;
-
-  /// No description provided for @noAppointmentsBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You have no appointments at this clinic yet.'**
-  String get noAppointmentsBody;
-
   /// No description provided for @login.
   ///
   /// In en, this message translates to:
@@ -265,12 +247,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Country code'**
   String get countryCode;
-
-  /// No description provided for @phoneHint.
-  ///
-  /// In en, this message translates to:
-  /// **'999 123 45 67'**
-  String get phoneHint;
 
   /// No description provided for @sendCode.
   ///
@@ -404,12 +380,6 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
-  /// No description provided for @welcome.
-  ///
-  /// In en, this message translates to:
-  /// **'Care for your health'**
-  String get welcome;
-
   /// No description provided for @welcomeSubtitle.
   ///
   /// In en, this message translates to:
@@ -421,12 +391,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About the clinic'**
   String get clinicInformation;
-
-  /// No description provided for @contact.
-  ///
-  /// In en, this message translates to:
-  /// **'Contact details'**
-  String get contact;
 
   /// No description provided for @workingHours.
   ///
@@ -445,30 +409,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Weekdays'**
   String get weekdays;
-
-  /// No description provided for @browseDoctors.
-  ///
-  /// In en, this message translates to:
-  /// **'Find a doctor'**
-  String get browseDoctors;
-
-  /// No description provided for @exploreSpecialties.
-  ///
-  /// In en, this message translates to:
-  /// **'Explore specialties'**
-  String get exploreSpecialties;
-
-  /// No description provided for @personalCare.
-  ///
-  /// In en, this message translates to:
-  /// **'YOUR HEALTH, IN GOOD HANDS'**
-  String get personalCare;
-
-  /// No description provided for @signInRequired.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign in to view your appointments'**
-  String get signInRequired;
 
   /// No description provided for @signInProfile.
   ///
@@ -590,18 +530,6 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Please try again.'**
   String get unknownError;
 
-  /// No description provided for @profileRetry.
-  ///
-  /// In en, this message translates to:
-  /// **'Your profile could not be loaded'**
-  String get profileRetry;
-
-  /// No description provided for @bookLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Online booking is coming in a subsequent phase. You can contact the clinic in the meantime.'**
-  String get bookLater;
-
   /// No description provided for @pending.
   ///
   /// In en, this message translates to:
@@ -631,12 +559,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No show'**
   String get noShow;
-
-  /// No description provided for @back.
-  ///
-  /// In en, this message translates to:
-  /// **'Back'**
-  String get back;
 
   /// No description provided for @healthCare.
   ///
@@ -800,18 +722,6 @@ abstract class AppLocalizations {
   /// **'Load more'**
   String get loadMore;
 
-  /// No description provided for @professionalTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Professional title'**
-  String get professionalTitle;
-
-  /// No description provided for @experience.
-  ///
-  /// In en, this message translates to:
-  /// **'Experience'**
-  String get experience;
-
   /// No description provided for @education.
   ///
   /// In en, this message translates to:
@@ -829,12 +739,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About the doctor'**
   String get biography;
-
-  /// No description provided for @spokenLanguages.
-  ///
-  /// In en, this message translates to:
-  /// **'Spoken languages'**
-  String get spokenLanguages;
 
   /// No description provided for @doctorServices.
   ///
@@ -920,12 +824,6 @@ abstract class AppLocalizations {
   /// **'Choose a service'**
   String get selectService;
 
-  /// No description provided for @selectionSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'Your selection'**
-  String get selectionSummary;
-
   /// No description provided for @noPromotions.
   ///
   /// In en, this message translates to:
@@ -962,12 +860,6 @@ abstract class AppLocalizations {
   /// **'Clinic program illustration'**
   String get promotionalIllustration;
 
-  /// No description provided for @filterSpecialty.
-  ///
-  /// In en, this message translates to:
-  /// **'Specialty'**
-  String get filterSpecialty;
-
   /// No description provided for @relatedServices.
   ///
   /// In en, this message translates to:
@@ -985,18 +877,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Learn more'**
   String get moreDetails;
-
-  /// No description provided for @selectedClinic.
-  ///
-  /// In en, this message translates to:
-  /// **'Your clinic'**
-  String get selectedClinic;
-
-  /// No description provided for @resetFilters.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset filters'**
-  String get resetFilters;
 
   /// No description provided for @greeting.
   ///
@@ -1574,12 +1454,6 @@ abstract class AppLocalizations {
   /// **'Online booking, medical documents and family profile for clinic patients.'**
   String get aboutAppBody;
 
-  /// No description provided for @settingsSaved.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved'**
-  String get settingsSaved;
-
   /// No description provided for @upcoming.
   ///
   /// In en, this message translates to:
@@ -1705,6 +1579,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Got it'**
   String get gotIt;
+
+  /// No description provided for @themeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get themeTitle;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @documentsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Documents'**
+  String get documentsShort;
 }
 
 class _AppLocalizationsDelegate

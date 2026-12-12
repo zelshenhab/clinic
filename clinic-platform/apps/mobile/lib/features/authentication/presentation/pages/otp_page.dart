@@ -60,10 +60,10 @@ class _OtpPageState extends State<OtpPage> {
             const SizedBox(height: 10),
             Row(
               children: [
-                const Icon(
+                Icon(
                   PhosphorIconsBold.phone,
                   size: 16,
-                  color: AppColors.secondary,
+                  color: context.palette.secondary,
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -88,19 +88,19 @@ class _OtpPageState extends State<OtpPage> {
                 autofocus: true,
                 textAlign: TextAlign.center,
                 autofillHints: const [AutofillHints.oneTimeCode],
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 12,
-                  color: AppColors.text,
+                  color: context.palette.text,
                 ),
                 decoration: InputDecoration(
                   counterText: '',
                   hintText: '••••••',
-                  hintStyle: const TextStyle(
+                  hintStyle: TextStyle(
                     fontSize: 28,
                     letterSpacing: 12,
-                    color: AppColors.border,
+                    color: context.palette.border,
                   ),
                   semanticCounterText: t.otpCode,
                   contentPadding: const EdgeInsets.symmetric(vertical: 20),

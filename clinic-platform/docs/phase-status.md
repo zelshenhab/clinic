@@ -53,3 +53,7 @@ Implemented locally: patient family members (no separate logins) with booking on
 ## Medical documents (2026-10-26)
 
 Implemented locally: staff and the patient's own doctor upload reports, lab results and imaging (PDF/JPEG/PNG) from the dashboard into a private bucket. Patients open them in Flutter through short-lived signed links, including family members' documents, with in-app notification. See [delivery](medical-documents.md). Migration 012 follows 011. Hosted Storage and device viewing remain unverified. Gosuslugi (ESIA) sign-in is not implemented: it requires clinic registration with Mintsifry and certified cryptography.
+
+## Availability board, outside-schedule booking and motion (2026-12-11)
+
+Implemented locally: a dashboard board of every doctor's day (free, booked, breaks, blocks), administrator-only booking outside the schedule with overlap protection, and shared motion (entrances, press feedback, state cross-fades) in the app and dashboard, respecting reduced motion. See [board](admin-availability-board.md) and [design system](design-system.md). Migration 013 follows 012 and has not been applied to the hosted project.

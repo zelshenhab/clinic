@@ -32,6 +32,7 @@ import { useToast } from "../contexts/ToastContext";
 import { allowed } from "../utils/permissions";
 import { ManagementRoutes } from "../routes/ManagementRoutes";
 import { Skeleton, Failure, Empty } from "../components/Shared";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useAppointmentRealtime } from "../hooks/useAppointmentRealtime";
 import { clinicDate } from "../utils/time";
 const navigation = [
@@ -262,7 +263,26 @@ export default function Layout() {
             <div className="notice">{t("clinicInactive")}</div>
           )}
           <div key={clinic.id}>
-            <ManagementRoutes />
+            <div key={location.pathname} className="page-fade">
+              <ErrorBoundary
+                fallback={(reset) => (
+                  <div className="failure" role="alert">
+                    <div>
+                      <h3>{t("pageCrashed")}</h3>
+                      <button
+                        className="button secondary"
+                        type="button"
+                        onClick={reset}
+                      >
+                        {t("tryAgain")}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              >
+                <ManagementRoutes />
+              </ErrorBoundary>
+            </div>
           </div>
           <footer>
             {t(

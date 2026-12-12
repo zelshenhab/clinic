@@ -67,7 +67,9 @@ class CatalogFilters extends StatelessWidget {
                           ? PhosphorIconsFill.checkCircle
                           : PhosphorIconsRegular.circle,
                       size: 18,
-                      color: e.key == sort ? AppColors.blue : AppColors.border,
+                      color: e.key == sort
+                          ? context.palette.primary
+                          : context.palette.border,
                     ),
                     const SizedBox(width: 10),
                     Text(e.value),
@@ -80,26 +82,26 @@ class CatalogFilters extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
+                Icon(
                   PhosphorIconsBold.sortAscending,
                   size: 16,
-                  color: AppColors.secondary,
+                  color: context.palette.secondary,
                 ),
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
                     '${t.sortLabel}: ${sorts[sort] ?? sorts.values.first}',
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      color: AppColors.text,
+                      color: context.palette.text,
                     ),
                   ),
                 ),
-                const Icon(
+                Icon(
                   PhosphorIconsBold.caretDown,
                   size: 14,
-                  color: AppColors.secondary,
+                  color: context.palette.secondary,
                 ),
               ],
             ),
