@@ -43,6 +43,7 @@ class ApiAppointmentRepository implements AppointmentRepository {
               : DateTime.parse(row['ends_at'] as String),
           familyMemberId: row['family_member_id'] as String?,
           patientName: row['patient_name'] as String?,
+          myRating: row['my_rating'] is int ? row['my_rating'] as int : null,
         );
       }).toList();
     } catch (_) {

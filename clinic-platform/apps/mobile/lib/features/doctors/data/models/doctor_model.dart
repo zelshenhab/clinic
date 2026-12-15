@@ -18,6 +18,10 @@ class DoctorModel {
       startingPrice: r['starting_price_rub'] == null
           ? null
           : CatalogParser.price(r['starting_price_rub']),
+      rating: _rating(r['rating']),
+      reviewCount: r['review_count'] is int && (r['review_count'] as int) > 0
+          ? r['review_count'] as int
+          : 0,
       specialties: (r['specialties'] as List)
           .map(
             (s) => DoctorSpecialty(
@@ -28,4 +32,15 @@ class DoctorModel {
           .toList(),
     );
   });
+
+  // Ratings are decoration: an odd value hides the stars instead of failing
+  // the whole doctor.
+  static double? _rating(dynamic value) {
+    final number = value is num
+        ? value.toDouble()
+        : value is String
+        ? double.tryParse(value)
+        : null;
+    return number != null && number >= 1 && number <= 5 ? number : null;
+  }
 }

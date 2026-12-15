@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/doctor_extras.dart';
 import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/widgets/catalog_detail_page.dart';
@@ -29,11 +30,49 @@ class DoctorDetailPage extends StatelessWidget {
       clinicId: clinicId,
       title: t.viewProfile,
       load: (c, l) => c.get(clinicId, id, l),
+      bottomBar: (data) => Row(
+        children: [
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Scale down rather than truncate on narrow screens.
+                if (data.doctor.startingPrice != null)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      t.priceFrom(rub(data.doctor.startingPrice!, locale)),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: context.palette.text,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                // Not in a FittedBox: the label's Flexible needs a bounded width.
+                NextSlotLabel(doctorId: id, short: true),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 52)),
+            onPressed: () => context.push(
+              Uri(
+                path: '/booking',
+                queryParameters: {'doctorId': id, 'serviceId': ?serviceId},
+              ).toString(),
+            ),
+            icon: const Icon(PhosphorIconsBold.calendarPlus, size: 18),
+            label: Text(t.book),
+          ),
+        ],
+      ),
       content: (data) {
-        final booking = Uri(
-          path: '/booking',
-          queryParameters: {'doctorId': id, 'serviceId': ?serviceId},
-        ).toString();
         final languages = data.languages
             .map(
               (code) => switch (code) {
@@ -77,6 +116,13 @@ class DoctorDetailPage extends StatelessWidget {
                               localized(data.doctor.title, locale),
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
+                            if (data.doctor.rating != null) ...[
+                              const SizedBox(height: 8),
+                              RatingBadge(
+                                rating: data.doctor.rating,
+                                count: data.doctor.reviewCount,
+                              ),
+                            ],
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 6,
@@ -125,12 +171,6 @@ class DoctorDetailPage extends StatelessWidget {
                       label: languages,
                     ),
                   ],
-                  const SizedBox(height: 16),
-                  AppButton(
-                    label: t.bookAppointment,
-                    icon: PhosphorIconsBold.calendarPlus,
-                    onPressed: () => context.push(booking),
-                  ),
                 ],
               ),
             ),
@@ -289,12 +329,6 @@ class DoctorDetailPage extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 20),
-            AppButton(
-              label: t.bookAppointment,
-              icon: PhosphorIconsBold.calendarPlus,
-              onPressed: () => context.push(booking),
             ),
             const SizedBox(height: 12),
           ],

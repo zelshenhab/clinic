@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/review_sheet.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -463,6 +464,15 @@ class _AppointmentCard extends StatelessWidget {
                     ),
                   ),
                 ],
+                if (tools != null &&
+                    (item.status == 'completed' ||
+                        item.attendanceStatus == 'finished')) ...[
+                  const Padding(
+                    padding: EdgeInsets.only(top: 14, bottom: 6),
+                    child: Divider(),
+                  ),
+                  _ReviewAction(appointment: item, tools: tools!),
+                ],
               ],
             ),
           ),
@@ -520,6 +530,62 @@ class _DateBlock extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+// "Rate visit" for a finished visit, or the saved stars with an edit action.
+class _ReviewAction extends StatelessWidget {
+  const _ReviewAction({required this.appointment, required this.tools});
+  final Appointment appointment;
+  final PatientToolsRepository tools;
+
+  Future<void> _open(BuildContext context) async {
+    final t = AppLocalizations.of(context)!,
+        locale = Localizations.localeOf(context).languageCode,
+        messenger = ScaffoldMessenger.of(context),
+        cubit = context.read<AppointmentsCubit>();
+    final saved = await showReviewSheet(
+      context,
+      tools: tools,
+      clinicId: appointment.clinicId,
+      appointmentId: appointment.id,
+      doctorName: localized(appointment.doctorName, locale),
+      initialRating: appointment.myRating,
+    );
+    if (!saved) return;
+    messenger.showSnackBar(SnackBar(content: Text(t.reviewThanks)));
+    await cubit.load(appointment.clinicId);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context)!, rating = appointment.myRating;
+    if (rating == null) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton.tonalIcon(
+          onPressed: () => _open(context),
+          icon: const Icon(PhosphorIconsBold.star, size: 18),
+          label: Text(t.rateVisit),
+        ),
+      );
+    }
+    return Row(
+      children: [
+        Text(
+          t.yourRating,
+          style: TextStyle(color: context.palette.secondary, fontSize: 13.5),
+        ),
+        const SizedBox(width: 8),
+        StarRow(rating: rating),
+        const Spacer(),
+        IconButton(
+          tooltip: t.rateVisit,
+          onPressed: () => _open(context),
+          icon: const Icon(PhosphorIconsBold.pencilSimple, size: 18),
+        ),
+      ],
     );
   }
 }

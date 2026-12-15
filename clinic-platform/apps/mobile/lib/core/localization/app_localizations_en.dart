@@ -832,4 +832,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get documentsShort => 'Documents';
+
+  @override
+  String get rateVisit => 'Rate visit';
+
+  @override
+  String get rateVisitTitle => 'How was your visit?';
+
+  @override
+  String get rateVisitBody =>
+      'Your rating helps other patients choose a doctor.';
+
+  @override
+  String get reviewCommentHint => 'Comment (optional)';
+
+  @override
+  String get sendReview => 'Submit';
+
+  @override
+  String get reviewThanks => 'Thanks for your feedback!';
+
+  @override
+  String get yourRating => 'Your rating';
+
+  @override
+  String reviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '$count review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingOutOf(String rating) {
+    return 'Rated $rating out of 5';
+  }
+
+  @override
+  String starLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count stars',
+      one: '$count star',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nextFreeSlot(String time) {
+    return 'Next: $time';
+  }
+
+  @override
+  String get openInMaps => 'Directions';
+
+  @override
+  String get book => 'Book';
 }

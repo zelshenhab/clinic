@@ -1,3 +1,4 @@
+import '../features/doctors/presentation/widgets/doctor_extras.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -63,10 +64,20 @@ class _ClinicAppState extends State<ClinicApp> {
             theme: clinicTheme(),
             darkTheme: clinicTheme(Brightness.dark),
             themeMode: context.watch<ThemeCubit>().state,
-            builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-              value: overlayStyleFor(Theme.of(context).brightness),
-              child: child ?? const SizedBox.shrink(),
-            ),
+            builder: (context, child) {
+              final page = AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlayStyleFor(Theme.of(context).brightness),
+                child: child ?? const SizedBox.shrink(),
+              );
+              // Earliest free time on doctor cards; optional in tests.
+              return di.isRegistered<DoctorNextSlots>()
+                  ? NextSlotsScope(
+                      slots: di<DoctorNextSlots>(),
+                      clinic: context.watch<ClinicCubit>().state.selected,
+                      child: page,
+                    )
+                  : page;
+            },
           ),
         ),
       ),

@@ -50,6 +50,8 @@ class NearestResults {
 abstract interface class PatientToolsRepository {
   Future<BookingPolicy> policy(String clinic);
   Future<void> cancel(String clinic, String id, DateTime version);
+  // Creates or updates the patient's review of a finished visit.
+  Future<void> review(String clinic, String id, int rating, String? comment);
   Future<void> reschedule(
     String clinic,
     String id,

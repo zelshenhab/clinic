@@ -321,5 +321,46 @@
   "themeSystem": "System",
   "themeLight": "Light",
   "themeDark": "Dark",
-  "documentsShort": "Documents"
+  "documentsShort": "Documents",
+  "rateVisit": "Rate visit",
+  "rateVisitTitle": "How was your visit?",
+  "rateVisitBody": "Your rating helps other patients choose a doctor.",
+  "reviewCommentHint": "Comment (optional)",
+  "sendReview": "Submit",
+  "reviewThanks": "Thanks for your feedback!",
+  "yourRating": "Your rating",
+  "reviewsCount": "{count, plural, one{{count} review} other{{count} reviews}}",
+  "ratingOutOf": "Rated {rating} out of 5",
+  "starLabel": "{count, plural, one{{count} star} other{{count} stars}}",
+  "nextFreeSlot": "Next: {time}",
+  "openInMaps": "Directions",
+  "@reviewsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@starLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@ratingOutOf": {
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "@nextFreeSlot": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "book": "Book"
 }

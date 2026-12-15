@@ -15,6 +15,8 @@ class Doctor {
     this.experienceYears,
     this.startingPrice,
     this.specialties = const [],
+    this.rating,
+    this.reviewCount = 0,
   });
   final String id, clinicId;
   final Map<String, String> name, description, title;
@@ -22,4 +24,7 @@ class Doctor {
   final int? experienceYears;
   final double? startingPrice;
   final List<DoctorSpecialty> specialties;
+  // Average of published patient reviews (1–5), null until the first review.
+  final double? rating;
+  final int reviewCount;
 }

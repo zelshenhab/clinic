@@ -1609,6 +1609,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Documents'**
   String get documentsShort;
+
+  /// No description provided for @rateVisit.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate visit'**
+  String get rateVisit;
+
+  /// No description provided for @rateVisitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How was your visit?'**
+  String get rateVisitTitle;
+
+  /// No description provided for @rateVisitBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating helps other patients choose a doctor.'**
+  String get rateVisitBody;
+
+  /// No description provided for @reviewCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment (optional)'**
+  String get reviewCommentHint;
+
+  /// No description provided for @sendReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Submit'**
+  String get sendReview;
+
+  /// No description provided for @reviewThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for your feedback!'**
+  String get reviewThanks;
+
+  /// No description provided for @yourRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Your rating'**
+  String get yourRating;
+
+  /// No description provided for @reviewsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} review} other{{count} reviews}}'**
+  String reviewsCount(int count);
+
+  /// No description provided for @ratingOutOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating} out of 5'**
+  String ratingOutOf(String rating);
+
+  /// No description provided for @starLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} star} other{{count} stars}}'**
+  String starLabel(int count);
+
+  /// No description provided for @nextFreeSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {time}'**
+  String nextFreeSlot(String time);
+
+  /// No description provided for @openInMaps.
+  ///
+  /// In en, this message translates to:
+  /// **'Directions'**
+  String get openInMaps;
+
+  /// No description provided for @book.
+  ///
+  /// In en, this message translates to:
+  /// **'Book'**
+  String get book;
 }
 
 class _AppLocalizationsDelegate

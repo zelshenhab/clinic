@@ -1,3 +1,4 @@
+import '../../features/doctors/presentation/widgets/doctor_extras.dart';
 import '../../features/appointments/domain/repositories/booking_repository.dart';
 import '../../features/appointments/domain/repositories/patient_tools_repository.dart';
 import '../../features/appointments/data/repositories/api_patient_tools_repository.dart';
@@ -94,6 +95,9 @@ Future<GetIt> configureDependencies(AppConfig config) async {
   );
   di.registerSingleton<PatientToolsRepository>(
     ApiPatientToolsRepository(di<ApiClient>()),
+  );
+  di.registerSingleton<DoctorNextSlots>(
+    DoctorNextSlots(di<PatientToolsRepository>()),
   );
   di.registerSingleton<FamilyRepository>(ApiFamilyRepository(di<ApiClient>()));
   di.registerSingleton<DocumentsRepository>(

@@ -3,7 +3,7 @@ import { AppError } from "../../common/errors/app-error.js";
 import type { CatalogRepository, Kind, Page, Query, Row } from "./types.js";
 const fields = {
   doctors:
-    "id,clinic_id,name,description,photo_url,professional_title,experience_years,specialties,starting_price_rub",
+    "id,clinic_id,name,description,photo_url,professional_title,experience_years,specialties,starting_price_rub,rating,review_count",
   specialties: "id,clinic_id,name,description,icon,doctor_count,sort_order",
   services:
     "id,clinic_id,specialty_id,specialty_name,name,description,price_rub,duration_minutes,category_key,category",

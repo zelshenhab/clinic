@@ -16,8 +16,11 @@ class CatalogDetailPage<T, C extends ScopedResourceCubit<T>>
     required this.title,
     required this.load,
     required this.content,
+    this.bottomBar,
   });
   final String clinicId, title;
+  // Shown pinned at the bottom once the data has loaded.
+  final Widget Function(T data)? bottomBar;
   final Future<void> Function(C cubit, String locale) load;
   final Widget Function(T data) content;
   @override
@@ -49,9 +52,23 @@ class _CatalogDetailPageState<T, C extends ScopedResourceCubit<T>>
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context)!;
-    return AppScaffold(
-      title: widget.title,
-      child: BlocBuilder<C, ResourceState<T>>(
+    return BlocBuilder<C, ResourceState<T>>(
+      builder: (context, state) => AppScaffold(
+        title: widget.title,
+        bottom:
+            widget.bottomBar != null &&
+                state.clinicId == widget.clinicId &&
+                state.status == CatalogStatus.loaded &&
+                state.data != null
+            ? widget.bottomBar!(state.data as T)
+            : null,
+        child: _body(context, t),
+      ),
+    );
+  }
+
+  Widget _body(BuildContext context, AppLocalizations t) =>
+      BlocBuilder<C, ResourceState<T>>(
         builder: (context, state) => RefreshIndicator(
           onRefresh: () => widget.load(context.read<C>(), locale ?? 'ru'),
           child: ListView(
@@ -85,7 +102,5 @@ class _CatalogDetailPageState<T, C extends ScopedResourceCubit<T>>
             ],
           ),
         ),
-      ),
-    );
-  }
+      );
 }

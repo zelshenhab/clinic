@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../../../core/errors/app_exception.dart';
+import '../../../../core/utils/contact_clinic.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../core/widgets/app_components.dart';
 import '../../../../core/localization/app_localizations.dart';
@@ -28,6 +31,19 @@ class ClinicImage extends StatelessWidget {
               errorBuilder: (_, _, _) => fallback,
             ),
     );
+  }
+}
+
+Future<void> _directions(BuildContext context, String address) async {
+  try {
+    await context.read<ContactClinic>().directions(address);
+  } catch (error) {
+    AppException.from(error);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.contactFailed)),
+      );
+    }
   }
 }
 
@@ -87,10 +103,6 @@ class ClinicCard extends StatelessWidget {
                               Colors.white,
                             ),
                           ),
-                        AppBadge(
-                          label: t.demoContent,
-                          tone: AppTone(Colors.white, context.palette.primary),
-                        ),
                       ],
                     ),
                   ),
@@ -130,12 +142,41 @@ class ClinicCard extends StatelessWidget {
                         text: hours.join('\n'),
                       ),
                     const SizedBox(height: 8),
-                    AppButton(
-                      label: t.clinicSelect,
-                      icon: current
-                          ? PhosphorIconsBold.checkCircle
-                          : PhosphorIconsBold.arrowRight,
-                      onPressed: select,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppButton(
+                            label: t.clinicSelect,
+                            icon: current
+                                ? PhosphorIconsBold.checkCircle
+                                : PhosphorIconsBold.arrowRight,
+                            onPressed: select,
+                          ),
+                        ),
+                        if (clinic.text(clinic.address, locale).isNotEmpty) ...[
+                          const SizedBox(width: 10),
+                          Tooltip(
+                            message: t.openInMaps,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                minimumSize: const Size(52, 52),
+                              ),
+                              onPressed: () => _directions(
+                                context,
+                                clinic.text(clinic.address, locale),
+                              ),
+                              child: Semantics(
+                                label: t.openInMaps,
+                                child: const Icon(
+                                  PhosphorIconsBold.navigationArrow,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),

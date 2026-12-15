@@ -25,6 +25,9 @@ export function createApp(
   const app = express();
   const log = pino({ enabled: config.NODE_ENV !== "test" });
   app.disable("x-powered-by");
+  // Behind a proxy every request arrives from the proxy's IP, which would make
+  // the per-IP rate limit shared by all users. Trust exactly the configured hops.
+  if (config.TRUST_PROXY) app.set("trust proxy", config.TRUST_PROXY);
   app.use((req, res, next) => {
     res.locals.requestId = randomUUID();
     res.setHeader("X-Request-ID", res.locals.requestId);

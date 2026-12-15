@@ -178,6 +178,26 @@ export function bookingRoutes(db: SupabaseClient) {
       });
     },
   );
+  router.put(base + "/booking/appointments/:id/review", async (req, res) => {
+    const input = z
+      .object({
+        rating: z.number().int().min(1).max(5),
+        comment: z.string().trim().max(1000).nullable().optional(),
+      })
+      .strict()
+      .parse(req.body);
+    res.json({
+      success: true,
+      data: await repo.rpc("patient_review", {
+        p_actor: res.locals.actor,
+        p_clinic: res.locals.clinic,
+        p_appointment: uuid.parse(req.params.id),
+        p_rating: input.rating,
+        p_comment: input.comment ?? null,
+      }),
+      message: "Review saved",
+    });
+  });
   router.patch(base + "/booking/appointments/:id", async (req, res) => {
     const input = z
       .object({

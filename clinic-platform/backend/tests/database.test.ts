@@ -2167,3 +2167,51 @@ it("the day board shows every doctor's shifts and appointments to administrators
     );
     await expect(board(workspaceDoctorUser)).rejects.toThrow("FORBIDDEN");
   }));
+
+it("lets only the visit's patient review a finished visit and publishes the aggregate", async () => {
+  const visit = async (status: string, day: string) =>
+    (
+      await db.query<any>(
+        `insert into public.appointments(clinic_id,doctor_id,patient_id,service_id,starts_at,ends_at,status,price_rub) select $1,$2,$3,s.id,$5::timestamptz,$5::timestamptz+interval '30 minutes',$4,s.price_rub from public.services s where s.id=$6 returning id`,
+        [clinic, doctor, patient, status, `${day}T10:00:00Z`, service],
+      )
+    ).rows[0].id as string;
+  const review = (who: string, id: string, rating: number, comment?: string) =>
+    db.query<any>("select public.patient_review($1,$2,$3,$4,$5) as r", [
+      who,
+      clinic,
+      id,
+      rating,
+      comment ?? null,
+    ]);
+  const finished = await visit("completed", "2021-03-02");
+  const upcoming = await visit("pending", "2021-03-03");
+  await expect(review(patient, upcoming, 5)).rejects.toThrow("INVALID_TRANSITION");
+  await expect(review(actor, finished, 5)).rejects.toThrow("NOT_FOUND");
+  await expect(review(patient, finished, 6)).rejects.toThrow("VALIDATION_ERROR");
+  await review(patient, finished, 3, "  ok  ");
+  const saved = (await review(patient, finished, 5, "Great")).rows[0].r;
+  expect(saved).toMatchObject({ rating: 5, comment: "Great" });
+  const count = await db.query<any>(
+    "select count(*)::int n from public.doctor_reviews where appointment_id=$1",
+    [finished],
+  );
+  expect(count.rows[0].n).toBe(1);
+  const aggregate = async () =>
+    (
+      await db.query<any>(
+        "select rating::float rating,review_count from public.catalog_doctors where clinic_id=$1 and id=$2",
+        [clinic, doctor],
+      )
+    ).rows[0];
+  expect(await aggregate()).toMatchObject({ rating: 5, review_count: 1 });
+  await db.query("update public.doctor_reviews set status='hidden' where appointment_id=$1", [finished]);
+  expect(await aggregate()).toMatchObject({ rating: null, review_count: 0 });
+  await db.exec("set role authenticated");
+  try {
+    await expect(db.query("select * from public.doctor_reviews")).rejects.toThrow();
+    await expect(review(patient, finished, 4)).rejects.toThrow();
+  } finally {
+    await db.exec("reset role");
+  }
+});

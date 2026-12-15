@@ -257,9 +257,7 @@ void main() {
       expect(source.calls, 0);
       expect(find.textContaining('notice period has passed'), findsOneWidget);
       fail = false;
-      await tester.tap(
-        find.widgetWithText(TextButton, 'Cancel appointment'),
-      );
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel appointment'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Cancel appointment'));
       await tester.pumpAndSettle();

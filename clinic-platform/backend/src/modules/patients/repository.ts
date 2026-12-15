@@ -169,7 +169,29 @@ export function patientRepository(db: SupabaseClient): PatientRepository {
           "DATABASE_UNAVAILABLE",
           "Appointments temporarily unavailable",
         );
-      return data ?? [];
+      const rows = (data ?? []) as Array<Record<string, unknown>>;
+      if (!rows.length) return rows;
+      // Attach the patient's own rating so the app can show "rate visit" once.
+      const reviews = await db
+        .from("doctor_reviews")
+        .select("appointment_id,rating")
+        .eq("patient_id", userId)
+        .eq("clinic_id", clinicId)
+        .in(
+          "appointment_id",
+          rows.map((r) => r.id as string),
+        );
+      // Ratings are optional decoration: a failure must not hide appointments.
+      const ratings = new Map(
+        (reviews.error ? [] : (reviews.data ?? [])).map((r) => [
+          r.appointment_id as string,
+          r.rating as number,
+        ]),
+      );
+      return rows.map((r) => ({
+        ...r,
+        my_rating: ratings.get(r.id as string) ?? null,
+      }));
     },
   };
 }

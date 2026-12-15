@@ -295,7 +295,12 @@ GoRouter createRouter(GetIt di, RouterRefresh refresh) => GoRouter(
             clinicRoute(
               (clinic) => BlocProvider(
                 create: (_) => di<HomeCubit>(),
-                child: HomePage(clinic: clinic),
+                child: HomePage(
+                  clinic: clinic,
+                  appointments: di.isRegistered<AppointmentsCubit>()
+                      ? () => di<AppointmentsCubit>()
+                      : null,
+                ),
               ),
             ),
           ),

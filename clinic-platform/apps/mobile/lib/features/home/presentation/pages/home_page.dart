@@ -20,10 +20,14 @@ import '../../../promotions/presentation/widgets/promotion_banner.dart';
 import '../../domain/entities/home_catalog.dart';
 import '../../../../core/widgets/motion.dart';
 import '../bloc/home_cubit.dart';
+import '../widgets/next_appointment_card.dart';
+import '../../../appointments/presentation/bloc/appointments_cubit.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.clinic});
+  const HomePage({super.key, required this.clinic, this.appointments});
   final Clinic clinic;
+  // Creates the cubit behind the "next appointment" card; null hides the card.
+  final AppointmentsCubit Function()? appointments;
   @override
   State<HomePage> createState() => _HomePageState();
 }
@@ -87,7 +91,13 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 6),
             Text(t.welcomeSubtitle),
             const SizedBox(height: 20),
-            const AppEntrance(child: _HeroCard()),
+            AppEntrance(
+              child: NextAppointmentSlot(
+                clinic: widget.clinic,
+                create: widget.appointments,
+                fallback: const _HeroCard(),
+              ),
+            ),
             const SizedBox(height: 20),
             AppStateSwitcher(
               state:
@@ -181,11 +191,30 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     ),
-    if (data.promotions.isNotEmpty) ...[
-      section(context, t.promotions, '/promotions'),
-      PromotionCarousel(
-        key: ValueKey(data.clinic.id),
-        promotions: data.promotions,
+    if (data.doctors.isNotEmpty) ...[
+      section(context, t.featuredDoctors, '/doctors'),
+      // Intrinsic height lets the cards grow with large text instead of
+      // overflowing a fixed-height carousel.
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, d) in data.doctors.indexed) ...[
+                if (i > 0) const SizedBox(width: 12),
+                DoctorTile(
+                  doctor: d,
+                  // A single doctor fills the row instead of leaving a gap.
+                  width: data.doctors.length == 1
+                      ? MediaQuery.sizeOf(context).width - 40
+                      : 272,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     ],
     if (data.specialties.isNotEmpty) ...[
@@ -233,13 +262,11 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     ],
-    if (data.doctors.isNotEmpty) ...[
-      section(context, t.featuredDoctors, '/doctors'),
-      ...data.doctors.map(
-        (d) => Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: DoctorCard(doctor: d),
-        ),
+    if (data.promotions.isNotEmpty) ...[
+      section(context, t.promotions, '/promotions'),
+      PromotionCarousel(
+        key: ValueKey(data.clinic.id),
+        promotions: data.promotions,
       ),
     ],
     if (data.services.isNotEmpty) ...[

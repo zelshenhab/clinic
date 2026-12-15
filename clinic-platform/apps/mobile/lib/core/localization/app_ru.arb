@@ -293,5 +293,18 @@
   "themeSystem": "Системная",
   "themeLight": "Светлая",
   "themeDark": "Тёмная",
-  "documentsShort": "Документы"
+  "documentsShort": "Документы",
+  "rateVisit": "Оценить приём",
+  "rateVisitTitle": "Как прошёл приём?",
+  "rateVisitBody": "Ваша оценка поможет другим пациентам выбрать врача.",
+  "reviewCommentHint": "Комментарий (необязательно)",
+  "sendReview": "Отправить",
+  "reviewThanks": "Спасибо за отзыв!",
+  "yourRating": "Ваша оценка",
+  "reviewsCount": "{count, plural, one{{count} отзыв} few{{count} отзыва} many{{count} отзывов} other{{count} отзыва}}",
+  "ratingOutOf": "Рейтинг {rating} из 5",
+  "starLabel": "{count, plural, one{{count} звезда} few{{count} звезды} many{{count} звёзд} other{{count} звезды}}",
+  "nextFreeSlot": "Ближайшее: {time}",
+  "openInMaps": "Маршрут",
+  "book": "Записаться"
 }

@@ -393,10 +393,18 @@ class AppEmptyArt extends StatelessWidget {
 }
 
 class AppScaffold extends StatelessWidget {
-  const AppScaffold({super.key, required this.child, this.title, this.actions});
+  const AppScaffold({
+    super.key,
+    required this.child,
+    this.title,
+    this.actions,
+    this.bottom,
+  });
   final Widget child;
   final String? title;
   final List<Widget>? actions;
+  // Pinned action area (for example a booking bar), drawn above the safe area.
+  final Widget? bottom;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: title == null
@@ -424,7 +432,11 @@ class AppScaffold extends StatelessWidget {
                   )
                 : null,
           ),
+    bottomNavigationBar: bottom == null
+        ? null
+        : AppBottomActionBar(child: bottom!),
     body: SafeArea(
+      bottom: bottom == null,
       child: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -503,6 +515,40 @@ class AppPageIntro extends StatelessWidget {
           ),
         ],
       ],
+    ),
+  );
+}
+
+// Frosted bar pinned to the bottom of a page with the page's main action.
+class AppBottomActionBar extends StatelessWidget {
+  const AppBottomActionBar({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.palette.surface,
+      border: Border(top: BorderSide(color: context.palette.border)),
+      boxShadow: [
+        BoxShadow(
+          color: context.palette.shadow,
+          blurRadius: 18,
+          offset: const Offset(0, -4),
+        ),
+      ],
+    ),
+    child: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: child,
+          ),
+        ),
+      ),
     ),
   );
 }

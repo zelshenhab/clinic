@@ -44,3 +44,10 @@ This creates a dedicated Supabase test patient and uses a real session for booki
 [Doctor availability board and outside-schedule booking](docs/admin-availability-board.md). Apply migration 013 after 012.
 
 [Design system and motion](docs/design-system.md).
+
+Doctor ratings and reviews: patients can rate a finished visit (1–5 stars, optional comment) from the Appointments history; doctor cards show the published average and count. Apply migration 014 after 013. Reviews are stored server-side only (no browser database access); staff can hide a review by setting `doctor_reviews.status='hidden'`.
+
+### Production deployment
+
+- `NODE_ENV` defaults to `production` when unset; local development sets `NODE_ENV=development` in `.env`. The Docker image sets it explicitly.
+- Set `TRUST_PROXY=1` when the API runs behind one reverse proxy or load balancer (Railway, Render, Fly, nginx). Without it, every user shares the proxy's IP and the per-IP rate limit (120 requests/minute) applies to all users together.

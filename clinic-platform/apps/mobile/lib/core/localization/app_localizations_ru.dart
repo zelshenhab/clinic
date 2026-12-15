@@ -837,4 +837,68 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get documentsShort => 'Документы';
+
+  @override
+  String get rateVisit => 'Оценить приём';
+
+  @override
+  String get rateVisitTitle => 'Как прошёл приём?';
+
+  @override
+  String get rateVisitBody =>
+      'Ваша оценка поможет другим пациентам выбрать врача.';
+
+  @override
+  String get reviewCommentHint => 'Комментарий (необязательно)';
+
+  @override
+  String get sendReview => 'Отправить';
+
+  @override
+  String get reviewThanks => 'Спасибо за отзыв!';
+
+  @override
+  String get yourRating => 'Ваша оценка';
+
+  @override
+  String reviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count отзыва',
+      many: '$count отзывов',
+      few: '$count отзыва',
+      one: '$count отзыв',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ratingOutOf(String rating) {
+    return 'Рейтинг $rating из 5';
+  }
+
+  @override
+  String starLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count звезды',
+      many: '$count звёзд',
+      few: '$count звезды',
+      one: '$count звезда',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String nextFreeSlot(String time) {
+    return 'Ближайшее: $time';
+  }
+
+  @override
+  String get openInMaps => 'Маршрут';
+
+  @override
+  String get book => 'Записаться';
 }

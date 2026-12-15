@@ -27,6 +27,25 @@ class ApiPatientToolsRepository implements PatientToolsRepository {
   }
 
   @override
+  Future<void> review(
+    String clinic,
+    String id,
+    int rating,
+    String? comment,
+  ) async {
+    await api.request(
+      '${base(clinic)}/appointments/$id/review',
+      method: 'PUT',
+      private: true,
+      body: {
+        'rating': rating,
+        if (comment != null && comment.trim().isNotEmpty)
+          'comment': comment.trim(),
+      },
+    );
+  }
+
+  @override
   Future<void> reschedule(
     String clinic,
     String id,

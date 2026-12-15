@@ -13,6 +13,7 @@ class Appointment {
     this.endsAt,
     this.familyMemberId,
     this.patientName,
+    this.myRating,
   });
   final String id, clinicId, status;
   final DateTime startsAt;
@@ -23,4 +24,6 @@ class Appointment {
   final DateTime? endsAt;
   // Set when the account holder booked for a family member; patientName is then theirs.
   final String? familyMemberId, patientName;
+  // The patient's own review of this visit (1–5), null when not yet rated.
+  final int? myRating;
 }

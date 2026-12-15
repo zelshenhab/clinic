@@ -19,4 +19,23 @@ class ContactClinic {
       throw const AppException(FailureKind.unknown);
     }
   }
+
+  /// Opens the clinic address in Yandex Maps (app if installed, else web).
+  Future<void> directions(String address) async {
+    if (address.trim().isEmpty) {
+      throw const AppException(FailureKind.validation);
+    }
+    try {
+      if (!await launchUrl(
+        Uri.https('yandex.ru', '/maps/', {'text': address.trim()}),
+        mode: LaunchMode.externalApplication,
+      )) {
+        throw const AppException(FailureKind.unknown);
+      }
+    } on AppException {
+      rethrow;
+    } catch (_) {
+      throw const AppException(FailureKind.unknown);
+    }
+  }
 }
