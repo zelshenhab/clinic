@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-/** Durable, idempotent in-app reminders and waitlist offers; no external delivery. */
+/**
+ * Durable, idempotent in-app reminders and waitlist offers; no external delivery.
+ * In production the database also runs this every minute via pg_cron
+ * (migration 015), which is what keeps it working on serverless hosts such as
+ * Vercel. Both may run: the database function takes a lock and de-duplicates.
+ */
 export function startPatientJobs(db: SupabaseClient, intervalMs = 60_000) {
   let running = false;
   let stopped = false;

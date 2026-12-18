@@ -58,7 +58,10 @@ class _ProfileCompletionPageState extends State<ProfileCompletionPage> {
         auth.state.failure == null &&
         auth.state.identity?.id == id) {
       if (family) {
-        router.go('/family');
+        // Open the family page on top of where the patient will land, so it
+        // has a back button: the profile when editing, home after onboarding.
+        router.go(widget.editing ? '/profile' : '/home');
+        router.push('/family');
       } else if (widget.editing) {
         router.go('/profile');
       }

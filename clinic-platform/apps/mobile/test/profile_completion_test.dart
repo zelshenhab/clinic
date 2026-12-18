@@ -78,6 +78,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(profiles.profile!.dateOfBirth, DateTime(1995, 5, 6));
       expect(find.text('Family setup target'), findsOneWidget);
+      // Family opens on top of home, so the patient can go back.
+      expect(router.canPop(), isTrue);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('Home target'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       router.dispose();
       await tester.runAsync(() async {
@@ -139,6 +144,65 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.state.status, AuthStatus.authenticated);
       expect(profiles.profile!.dateOfBirth, DateTime(1990, 1, 2));
+      expect(find.text('Profile target'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      router.dispose();
+      await tester.runAsync(() async {
+        await auth.close();
+        await source.events.close();
+      });
+    },
+  );
+  testWidgets(
+    'saving edits and adding a relative opens family with a way back to the profile',
+    (tester) async {
+      final source = FakeAuth()
+            ..identity = const AuthIdentity('test-user', '+12025550123'),
+          profiles = FakeProfiles()
+            ..profile = PatientProfile(
+              id: 'test-user',
+              fullName: 'Existing Patient',
+            );
+      final auth = AuthCubit(AuthActions(source, profiles), ClinicScope());
+      await auth.restore();
+      final router = GoRouter(
+        initialLocation: '/profile/edit',
+        routes: [
+          GoRoute(
+            path: '/profile/edit',
+            builder: (_, _) => const ProfileCompletionPage(editing: true),
+          ),
+          GoRoute(
+            path: '/profile',
+            builder: (_, _) => const Scaffold(body: Text('Profile target')),
+          ),
+          GoRoute(
+            path: '/family',
+            builder: (_, _) => const Scaffold(body: Text('Family target')),
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        BlocProvider.value(
+          value: auth,
+          child: MaterialApp.router(
+            routerConfig: router,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final save = find.text('Save and add a family member');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Family target'), findsOneWidget);
+      expect(router.canPop(), isTrue);
+      router.pop();
+      await tester.pumpAndSettle();
       expect(find.text('Profile target'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       router.dispose();

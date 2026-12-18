@@ -50,4 +50,5 @@ Doctor ratings and reviews: patients can rate a finished visit (1–5 stars, opt
 ### Production deployment
 
 - `NODE_ENV` defaults to `production` when unset; local development sets `NODE_ENV=development` in `.env`. The Docker image sets it explicitly.
+- Appointment reminders and waitlist offers run inside the database every minute through `pg_cron` (migration 015). Apply it in the Supabase SQL Editor; this is required on serverless hosts such as Vercel, where the API process is not kept running. The API's own timer stays as a fallback and both can run at once safely.
 - Set `TRUST_PROXY=1` when the API runs behind one reverse proxy or load balancer (Railway, Render, Fly, nginx). Without it, every user shares the proxy's IP and the per-IP rate limit (120 requests/minute) applies to all users together.
